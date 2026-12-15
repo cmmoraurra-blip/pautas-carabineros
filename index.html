@@ -274,8 +274,8 @@ function $(id) { return document.getElementById(id); }
 /* ===== State (memoria) ===== */
 var T = new Date();
 var S = { off: { grado: "", cod: "", rut: "", uni: "3RA. COMISARIA C.O.P.", pref: "PREFECTURA EL LOA N° 29" }, tab: "veh", data: {}, file: null, url: null, open: { veh: 0, ide: 0, alc: 0, ban: 0 } };
-function newRow(key) { var r = {}; FORMS[key].fields.forEach(function (f) { r[f.k] = f.d || ""; }); return r; }
-function hasData(key, r) { return FORMS[key].fields.some(function (f) { return r[f.k] && r[f.k] !== (f.d || ""); }); }
+function newRow(key) { var r = {}; FORMS[key].fields.forEach(function (f) { r[f.k] = f.auto === "time" ? nowHM() : f.auto === "date" ? isoDate(new Date()) : f.d || ""; }); return r; }
+function hasData(key, r) { return FORMS[key].fields.some(function (f) { return !f.auto && r[f.k] && r[f.k] !== (f.d || ""); }); }
 function filled(key) { return S.data[key].rows.filter(function (r) { return hasData(key, r); }); }
 Object.keys(FORMS).forEach(function (k) { S.data[k] = { d: pad(T.getDate()), m: pad(T.getMonth() + 1), a: String(T.getFullYear()), rows: [newRow(k)] }; });
 
@@ -461,7 +461,7 @@ function drawTable(P, key) {
   cols.forEach(function (c, j) { var w = xs[j + 1] - xs[j]; P.rect(xs[j], y, w, 22, 1); P.text(xs[j] + w / 2, y + 14, fit(c.l, 7, 1, w - 4), 7, 1, "c"); });
   y += 22;
   for (var i = 0; i < F.max; i++) {
-    var r = D.rows[i];
+    var r = D.rows[i]; if (r && !hasData(key, r)) r = null;
     cols.forEach(function (c, j) {
       var w = xs[j + 1] - xs[j]; P.rect(xs[j], y, w, 24);
       if (j === 0) P.text(xs[j] + w / 2, y + 15, String(i + 1), 8, 1, "c");
@@ -495,7 +495,7 @@ function drawFichas(P, key) {
   for (var i = 0; i < F.max; i++) {
     var slot = i % (per * 2);
     if (slot === 0) head();
-    var x = M + (slot % 2) * (cwid + gap), y = top + Math.floor(slot / 2) * (fh + gap), r = D.rows[i];
+    var x = M + (slot % 2) * (cwid + gap), y = top + Math.floor(slot / 2) * (fh + gap), r = D.rows[i]; if (r && !hasData(key, r)) r = null;
     P.rect(x, y, cwid, 14, 1); P.text(x + 4, y + 10, "FICHA N° " + (i + 1), 8, 1);
     y += 14;
     F.lay.forEach(function (row) {
