@@ -116,7 +116,7 @@
 
         <div class="x-feats" aria-label="Tipos de pauta">
           <button class="x-feat" type="button" data-go="veh">Control vehicular<small>con esquema de daños</small></button>
-          <button class="x-feat" type="button" data-go="ide">Control de identidad<small>con esquema corporal</small></button>
+          <button class="x-feat" type="button" data-go="ide">Control de identidad<small>RUT o DNI</small></button>
           <button class="x-feat" type="button" data-go="alc">Locales de alcoholes</button>
           <button class="x-feat" type="button" data-go="ban">Banco y comercio</button>
         </div>
@@ -715,12 +715,6 @@ render();
           '<label class="x-f">Tipo de vehículo<select data-xt="' + i + '">' + Object.keys(DIAG).map(function (k) { return '<option value="' + k + '"' + (k === x.tipo ? " selected" : "") + ">" + DIAG[k].n + "</option>"; }).join("") + "</select></label>" +
           '<p class="x-sum">Toque las zonas dañadas: se pintan de rojo. Toque de nuevo para quitar.</p>' +
           '<div class="x-svgbox" id="sv-' + i + '">' + svgVehiculo(x.tipo, x.zonas, i) + '</div><p class="x-sum" id="ss-' + i + '">' + (x.zonas.length ? "Daños: " + zonasTexto(x.tipo, x.zonas) : "Sin daños marcados.") + "</p></details>");
-      }
-      if (key === "ide") {
-        var y = ext(r);
-        card.insertAdjacentHTML("beforeend", '<details class="x-ext"' + (y.les.length || y.senas ? " open" : "") + "><summary>Esquema corporal (lesiones / señas)</summary>" +
-          '<div class="x-svgbox" id="sv-' + i + '">' + svgSilueta(y.les, i) + '</div><p class="x-sum" id="ss-' + i + '">' + (y.les.length ? "Zonas: " + lesionesTexto(y.les) : "Sin zonas marcadas.") + "</p>" +
-          '<label class="x-f">Señas particulares / tatuajes<input data-xs="' + i + '" value="' + escH(y.senas) + '" /></label>' + (SR ? '<span class="x-tool"><button type="button" class="x-mini" data-mic="' + i + '" data-mk="_senas">🎤 Dictar</button></span>' : "") + "</details>");
       }
     });
   };
