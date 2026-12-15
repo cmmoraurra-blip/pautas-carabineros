@@ -136,8 +136,8 @@
         </section>
 
         <div class="x-feats" aria-label="Tipos de pauta">
-          <button class="x-feat" type="button" data-go="veh">Control vehicular<small>con validación de P.P.U.</small></button>
           <button class="x-feat" type="button" data-go="ide">Control de identidad<small>RUT o DNI</small></button>
+          <button class="x-feat" type="button" data-go="veh">Control vehicular<small>con validación de P.P.U.</small></button>
           <button class="x-feat" type="button" data-go="alc">Locales de alcoholes</button>
           <button class="x-feat" type="button" data-go="ban">Banco y comercio</button>
         </div>
@@ -229,17 +229,6 @@ function fichaFields(nameL, encL, extra) {
 }
 var LAY = [["fecha", "hora"], ["local"], ["dir", "comuna"], ["enc"], ["rut", "fnac", "nac"], ["civil", "est", "prof"], ["dom", "comuna2"]];
 var FORMS = {
-  veh: { tab: "Control vehicular", title: "PAUTA CONTROL VEHICULAR", file: "Control_Vehicular", max: 15, type: "table",
-    fields: [
-      { k: "hora", l: "HORA", t: "time", auto: "time", w: 5 },
-      { k: "lugar", l: "LUGAR", w: 15, wide: 1 },
-      { k: "ppu", l: "P.P.U", t: "ppu", w: 7 },
-      { k: "marca", l: "MARCA", w: 9 },
-      { k: "modelo", l: "MODELO", w: 9 },
-      { k: "anio", l: "AÑO", t: "num", w: 5 },
-      { k: "color", l: "COLOR", w: 7 },
-      { k: "aupol", l: "REGISTRO AUPOL", w: 11 }
-    ] },
   ide: { tab: "Control identidad", title: "PAUTA CONTROL IDENTIDAD", file: "Control_Identidad", max: 15, type: "table",
     fields: [
       { k: "hora", l: "HORA", t: "time", auto: "time", w: 4.5 },
@@ -253,6 +242,17 @@ var FORMS = {
       { k: "educ", l: "NIV. EDUC.", t: "sel", o: EDUC, w: 7 },
       { k: "prof", l: "PROF./OFIC.", w: 7 },
       { k: "aupol", l: "REGISTRO AUPOL", w: 8.5 }
+    ] },
+  veh: { tab: "Control vehicular", title: "PAUTA CONTROL VEHICULAR", file: "Control_Vehicular", max: 15, type: "table",
+    fields: [
+      { k: "hora", l: "HORA", t: "time", auto: "time", w: 5 },
+      { k: "lugar", l: "LUGAR", w: 15, wide: 1 },
+      { k: "ppu", l: "P.P.U", t: "ppu", w: 7 },
+      { k: "marca", l: "MARCA", w: 9 },
+      { k: "modelo", l: "MODELO", w: 9 },
+      { k: "anio", l: "AÑO", t: "num", w: 5 },
+      { k: "color", l: "COLOR", w: 7 },
+      { k: "aupol", l: "REGISTRO AUPOL", w: 11 }
     ] },
   alc: { tab: "Locales de alcoholes", title: "FISCALIZACION LOCAL DE ALCOHOLES", file: "Fiscalizacion_Alcoholes", max: 6, type: "ficha",
     fields: fichaFields("NOMBRE DEL LOCAL", "ENCARGADO/FISCALIZADO", []), lay: LAY },
@@ -294,7 +294,7 @@ function $(id) { return document.getElementById(id); }
 
 /* ===== State (memoria) ===== */
 var T = new Date();
-var S = { off: { grado: "", cod: "", rut: "", uni: "3RA. COMISARIA C.O.P.", pref: "PREFECTURA EL LOA N° 29" }, tab: "veh", data: {}, file: null, url: null, open: { veh: 0, ide: 0, alc: 0, ban: 0 } };
+var S = { off: { grado: "", cod: "", rut: "", uni: "3RA. COMISARIA C.O.P.", pref: "PREFECTURA EL LOA N° 29" }, tab: "ide", data: {}, file: null, url: null, open: { veh: 0, ide: 0, alc: 0, ban: 0 } };
 function newRow(key) { var r = {}; FORMS[key].fields.forEach(function (f) { r[f.k] = f.auto === "time" ? nowHM() : f.auto === "date" ? isoDate(new Date()) : f.d || ""; }); return r; }
 function hasData(key, r) { return FORMS[key].fields.some(function (f) { return !f.auto && r[f.k] && r[f.k] !== (f.d || ""); }); }
 function filled(key) { return S.data[key].rows.filter(function (r) { return hasData(key, r); }); }
