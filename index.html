@@ -100,6 +100,13 @@
         .x-feat:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,40,15,0.1); }
         .x-feat { transition: transform .15s, box-shadow .15s; }
       }
+      .x-combo { position: relative; display: block; }
+      .x-dd { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 30; max-height: 240px; overflow-y: auto; -webkit-overflow-scrolling: touch; background: #fff; border: 1px solid var(--stroke-primary); border-radius: var(--r-s); box-shadow: 0 6px 18px rgba(0,40,15,0.15); }
+      .x-dd[hidden] { display: none; }
+      .x-dd button { display: block; width: 100%; text-align: left; padding: 12px; min-height: var(--tap); font: var(--type-body); font-size: 16px; color: var(--text-primary); background: none; border: 0; border-bottom: 1px solid var(--stroke-secondary); cursor: pointer; }
+      .x-dd button:hover, .x-dd button.x-on { background: var(--x-bg); }
+      .x-dd mark { background: none; color: var(--x-green); font-weight: var(--weight-bold); }
+      .x-dd .x-none { padding: 12px; font: var(--type-small); color: var(--text-secondary); }
     </style>
   </head>
   <body>
@@ -212,7 +219,7 @@ function fichaFields(nameL, encL, extra) {
   ].concat(extra, [
     { k: "rut", l: "RUT", t: "rut" },
     { k: "fnac", l: "F. NACIMIENTO", t: "date" },
-    { k: "nac", l: "NACIONALIDAD", d: "Chilena" },
+    { k: "nac", l: "NACIONALIDAD", d: "Chilena", t: "nac" },
     { k: "civil", l: "EST. CIVIL", t: "sel", o: CIVIL },
     { k: "est", l: "ESTUDIOS", t: "sel", o: EDUC },
     { k: "prof", l: "PROF./OFICIO" },
@@ -301,6 +308,7 @@ function fieldHTML(f, v, i, r) {
     var ty = f.t === "time" ? "time" : f.t === "date" ? "date" : "text";
     var ex = f.t === "num" ? ' inputmode="numeric"' : f.t === "ppu" || f.t === "rut" ? ' autocapitalize="characters" autocorrect="off"' : "";
     c = '<input type="' + ty + '"' + a + ex + ' value="' + escH(v) + '"' + (f.t === "rut" ? ' placeholder="' + (dni ? "N° documento" : "12.345.678-9") + '"' : "") + " />";
+    if (f.t === "nac") c = '<span class="x-combo"><input type="text"' + a + ' data-nac="1" autocomplete="off" autocorrect="off" value="' + escH(v) + '" /><span class="x-dd" hidden></span></span>';
     if (f.t === "rut") c = '<span class="x-rutw"><select data-doc="' + i + '" data-dk="' + f.k + '"><option' + (dni ? "" : " selected") + '>RUT</option><option' + (dni ? " selected" : "") + ">DNI</option></select>" + c + "</span>";
   }
   return '<label class="x-f' + (f.wide ? " x-wide" : "") + '">' + escH(f.l) + c + (f.t === "rut" ? '<small class="x-warn" id="w-' + i + '-' + f.k + '">' + (dni ? "" : rutWarn(v)) + "</small>" : "") + "</label>";
@@ -340,6 +348,32 @@ $("off").addEventListener("change", function (e) {
 });
 $("tabs").addEventListener("click", function (e) { var b = e.target.closest("[data-tab]"); if (b) { S.tab = b.dataset.tab; render(); } });
 $("dmy").addEventListener("input", function (e) { S.data[S.tab][e.target.dataset.dmy] = e.target.value; });
+/* nacionalidades: lista desplegable con búsqueda */
+var NACS = ["Chilena","Argentina","Boliviana","Peruana","Colombiana","Venezolana","Ecuatoriana","Paraguaya","Uruguaya","Brasileña","Haitiana","Dominicana","Cubana","Mexicana","Guatemalteca","Hondureña","Salvadoreña","Nicaragüense","Costarricense","Panameña","Puertorriqueña","Estadounidense","Canadiense","Española","Portuguesa","Italiana","Francesa","Alemana","Británica","Irlandesa","Neerlandesa","Belga","Suiza","Austriaca","Sueca","Noruega","Danesa","Finlandesa","Polaca","Rusa","Ucraniana","Rumana","Griega","Turca","Israelí","Palestina","Libanesa","Siria","Marroquí","Egipcia","Nigeriana","Senegalesa","Sudafricana","China","Japonesa","Coreana","India","Pakistaní","Bangladesí","Filipina","Vietnamita","Tailandesa","Indonesia","Malaya","Australiana","Neozelandesa"];
+function nfold(t) { return String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+function nacShow(inp, all) {
+  var dd = inp.nextElementSibling, q = all ? "" : nfold(inp.value).trim();
+  var list = NACS.filter(function (n) { return !q || nfold(n).indexOf(q) >= 0; });
+  list.sort(function (a, b) { return (nfold(a).indexOf(q) === 0 ? 0 : 1) - (nfold(b).indexOf(q) === 0 ? 0 : 1); });
+  dd.innerHTML = list.length ? list.map(function (n, j) {
+    var i = q ? nfold(n).indexOf(q) : -1, h = i >= 0 ? escH(n.slice(0, i)) + "<mark>" + escH(n.slice(i, i + q.length)) + "</mark>" + escH(n.slice(i + q.length)) : escH(n);
+    return '<button type="button" tabindex="-1" data-nv="' + escH(n) + '"' + (j === 0 && q ? ' class="x-on"' : "") + ">" + h + "</button>";
+  }).join("") : '<div class="x-none">Sin coincidencias, se usará lo escrito</div>';
+  dd.hidden = false;
+}
+function nacPick(inp, v) { inp.value = v; inp.dispatchEvent(new Event("input", { bubbles: true })); inp.nextElementSibling.hidden = true; inp.blur(); }
+$("cards").addEventListener("focusin", function (e) { var t = e.target; if (t.dataset && t.dataset.nac) { nacShow(t, true); try { t.select(); } catch (_) {} } });
+$("cards").addEventListener("input", function (e) { var t = e.target; if (t.dataset && t.dataset.nac && document.activeElement === t) nacShow(t, false); });
+$("cards").addEventListener("focusout", function (e) { var t = e.target; if (t.dataset && t.dataset.nac) setTimeout(function () { t.nextElementSibling.hidden = true; }, 200); });
+$("cards").addEventListener("pointerdown", function (e) { if (e.target.closest && e.target.closest(".x-dd")) e.preventDefault(); });
+$("cards").addEventListener("click", function (e) {
+  var b = e.target.closest && e.target.closest("[data-nv]"); if (!b) return;
+  e.preventDefault(); e.stopPropagation(); nacPick(b.closest(".x-combo").querySelector("input"), b.dataset.nv);
+});
+$("cards").addEventListener("keydown", function (e) {
+  var t = e.target; if (!t.dataset || !t.dataset.nac || e.key !== "Enter") return;
+  var f = t.nextElementSibling.querySelector("[data-nv]"); if (f && !t.nextElementSibling.hidden) { e.preventDefault(); nacPick(t, f.dataset.nv); }
+});
 $("cards").addEventListener("input", function (e) {
   var t = e.target, i = t.dataset.i, k = t.dataset.k;
   if (i == null) return;
