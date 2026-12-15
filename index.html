@@ -115,7 +115,7 @@
         </section>
 
         <div class="x-feats" aria-label="Tipos de pauta">
-          <button class="x-feat" type="button" data-go="veh">Control vehicular<small>con esquema de daños</small></button>
+          <button class="x-feat" type="button" data-go="veh">Control vehicular<small>con validación de P.P.U.</small></button>
           <button class="x-feat" type="button" data-go="ide">Control de identidad<small>RUT o DNI</small></button>
           <button class="x-feat" type="button" data-go="alc">Locales de alcoholes</button>
           <button class="x-feat" type="button" data-go="ban">Banco y comercio</button>
@@ -668,8 +668,8 @@ render();
     D = D.slice(0, moto ? (L.length <= 2 ? 3 : 2) : (L.length <= 2 ? 4 : 2));
     return L + "-" + D;
   }
-  function ppuOk(v, moto) { return moto ? /^([A-Z]{2}-\d{3}|[A-Z]{3}-\d{2})$/.test(v) : /^([A-Z]{2}-\d{4}|[A-Z]{4}-\d{2})$/.test(v); }
-  function ppuWarn(v, moto) { return !v || ppuOk(v, moto) ? "" : (moto ? "Formato moto: AB-123 o ABC-12" : "Formato: AB-1234 o ABCD-12"); }
+  function ppuOk(v, moto) { return /^([A-Z]{2}-\d{3,4}|[A-Z]{3}-\d{2}|[A-Z]{4}-\d{2})$/.test(v); }
+  function ppuWarn(v, moto) { return !v || ppuOk(v, moto) ? "" : "Formato: AB-1234, ABCD-12 o moto AB-123 / ABC-12"; }
 
   /* ---------- Plazos ---------- */
   function vence(r) {
@@ -711,10 +711,6 @@ render();
       if (key === "veh") {
         var x = ext(r), moto = x.tipo === "motocicleta", pi = card.querySelector('[data-k="ppu"]');
         if (pi) pi.insertAdjacentHTML("afterend", '<small class="x-warn" id="pw-' + i + '">' + ppuWarn(r.ppu, moto) + "</small>");
-        card.insertAdjacentHTML("beforeend", '<details class="x-ext"' + (x.zonas.length ? " open" : "") + "><summary>Esquema del vehículo (daños)</summary>" +
-          '<label class="x-f">Tipo de vehículo<select data-xt="' + i + '">' + Object.keys(DIAG).map(function (k) { return '<option value="' + k + '"' + (k === x.tipo ? " selected" : "") + ">" + DIAG[k].n + "</option>"; }).join("") + "</select></label>" +
-          '<p class="x-sum">Toque las zonas dañadas: se pintan de rojo. Toque de nuevo para quitar.</p>' +
-          '<div class="x-svgbox" id="sv-' + i + '">' + svgVehiculo(x.tipo, x.zonas, i) + '</div><p class="x-sum" id="ss-' + i + '">' + (x.zonas.length ? "Daños: " + zonasTexto(x.tipo, x.zonas) : "Sin daños marcados.") + "</p></details>");
       }
     });
   };
