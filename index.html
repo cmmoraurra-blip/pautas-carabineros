@@ -66,6 +66,15 @@
       .x-cards { display: grid; gap: 12px; }
       .x-card { border: 1px solid var(--stroke-primary); border-left: 4px solid var(--x-green); border-radius: var(--r-m); padding: 14px; background: var(--fill-primary-on); }
       .x-card__head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font: var(--type-body-strong); }
+      .x-card__head { cursor: pointer; gap: 10px; }
+      .x-card__head .x-hsum { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .x-card__head .x-hsum small { font: var(--type-caption); color: var(--text-secondary); margin-left: 6px; }
+      .x-chev { display: inline-block; transition: transform .2s; margin-right: 6px; color: var(--x-green); }
+      .x-card.x-closed .x-chev { transform: rotate(-90deg); }
+      .x-card.x-closed .x-card__head { margin-bottom: 0; }
+      .x-card.x-closed > :not(.x-card__head) { display: none !important; }
+      .x-rutw { display: flex; gap: 6px; }
+      .x-rutw select { width: 86px !important; flex: none; }
       .x-del { min-height: var(--tap); padding: 0 14px; font: var(--type-label); color: var(--x-red); background: none; border: 1px solid var(--stroke-primary); border-radius: var(--r-pill); cursor: pointer; }
       .x-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
       .x-b { min-height: 52px; padding: 10px 14px; font: var(--type-label); border-radius: var(--r-s); cursor: pointer; border: 1px solid var(--stroke-primary); background: var(--fill-primary-on); color: var(--text-primary); }
@@ -107,7 +116,7 @@
 
         <div class="x-feats" aria-label="Tipos de pauta">
           <button class="x-feat" type="button" data-go="veh">Control vehicular<small>con esquema de daños</small></button>
-          <button class="x-feat" type="button" data-go="ide">Control de identidad<small>con plazos legales</small></button>
+          <button class="x-feat" type="button" data-go="ide">Control de identidad<small>con esquema corporal</small></button>
           <button class="x-feat" type="button" data-go="alc">Locales de alcoholes</button>
           <button class="x-feat" type="button" data-go="ban">Banco y comercio</button>
         </div>
@@ -250,28 +259,41 @@ function rutOk(v) {
   var r = 11 - (s % 11);
   return (r === 11 ? "0" : r === 10 ? "K" : String(r)) === c.slice(-1);
 }
+function rutLive(v) {
+  var c = String(v || "").toUpperCase().replace(/[^0-9K]/g, "");
+  var k = c.indexOf("K"); if (k >= 0) c = c.slice(0, k + 1);
+  c = c.slice(0, 9);
+  if (c.length < 2) return c;
+  return c.slice(0, -1).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + "-" + c.slice(-1);
+}
+function docOf(r, k) { return (r && r._doc && r._doc[k]) || "RUT"; }
 function looksRut(v) { return /^[0-9.\-kK\s]{7,}$/.test(v || ""); }
 function rutWarn(v) { return v && looksRut(v) && !rutOk(v) ? "Dígito verificador no coincide, revise el RUT." : ""; }
 function $(id) { return document.getElementById(id); }
 
 /* ===== State (memoria) ===== */
 var T = new Date();
-var S = { off: { grado: "", cod: "", rut: "", uni: "3RA. COMISARIA C.O.P.", pref: "PREFECTURA EL LOA N° 29" }, tab: "veh", data: {}, file: null, url: null };
+var S = { off: { grado: "", cod: "", rut: "", uni: "3RA. COMISARIA C.O.P.", pref: "PREFECTURA EL LOA N° 29" }, tab: "veh", data: {}, file: null, url: null, open: { veh: 0, ide: 0, alc: 0, ban: 0 } };
 function newRow(key) { var r = {}; FORMS[key].fields.forEach(function (f) { r[f.k] = f.d || ""; }); return r; }
 function hasData(key, r) { return FORMS[key].fields.some(function (f) { return r[f.k] && r[f.k] !== (f.d || ""); }); }
 function filled(key) { return S.data[key].rows.filter(function (r) { return hasData(key, r); }); }
 Object.keys(FORMS).forEach(function (k) { S.data[k] = { d: pad(T.getDate()), m: pad(T.getMonth() + 1), a: String(T.getFullYear()), rows: [newRow(k)] }; });
 
 /* ===== Render ===== */
-function fieldHTML(f, v, i) {
-  var a = ' data-i="' + i + '" data-k="' + f.k + '"', c;
+function fieldHTML(f, v, i, r) {
+  var a = ' data-i="' + i + '" data-k="' + f.k + '"', c, dni = f.t === "rut" && docOf(r, f.k) === "DNI";
   if (f.t === "sel") c = "<select" + a + '><option value=""></option>' + f.o.map(function (o) { return "<option" + (o === v ? " selected" : "") + ">" + o + "</option>"; }).join("") + "</select>";
   else {
     var ty = f.t === "time" ? "time" : f.t === "date" ? "date" : "text";
     var ex = f.t === "num" ? ' inputmode="numeric"' : f.t === "ppu" || f.t === "rut" ? ' autocapitalize="characters" autocorrect="off"' : "";
-    c = '<input type="' + ty + '"' + a + ex + ' value="' + escH(v) + '"' + (f.t === "rut" ? ' placeholder="12.345.678-9"' : "") + " />";
+    c = '<input type="' + ty + '"' + a + ex + ' value="' + escH(v) + '"' + (f.t === "rut" ? ' placeholder="' + (dni ? "N° documento" : "12.345.678-9") + '"' : "") + " />";
+    if (f.t === "rut") c = '<span class="x-rutw"><select data-doc="' + i + '" data-dk="' + f.k + '"><option' + (dni ? "" : " selected") + '>RUT</option><option' + (dni ? " selected" : "") + ">DNI</option></select>" + c + "</span>";
   }
-  return '<label class="x-f' + (f.wide ? " x-wide" : "") + '">' + escH(f.l) + c + (f.t === "rut" ? '<small class="x-warn" id="w-' + i + '-' + f.k + '">' + rutWarn(v) + "</small>" : "") + "</label>";
+  return '<label class="x-f' + (f.wide ? " x-wide" : "") + '">' + escH(f.l) + c + (f.t === "rut" ? '<small class="x-warn" id="w-' + i + '-' + f.k + '">' + (dni ? "" : rutWarn(v)) + "</small>" : "") + "</label>";
+}
+function sumTxt(key, r) {
+  var p = key === "veh" ? [r.hora, r.ppu, r.marca] : key === "ide" ? [r.hora, r.nombre, r.rut] : [r.local, r.enc];
+  return p.filter(Boolean).join(" · ") || "sin datos";
 }
 function render() {
   var F = FORMS[S.tab], D = S.data[S.tab];
@@ -283,9 +305,10 @@ function render() {
     return '<label class="x-f">' + p[1] + '<input inputmode="numeric" data-dmy="' + p[0] + '" value="' + D[p[0]] + '" /></label>';
   }).join("");
   $("cards").innerHTML = D.rows.map(function (r, i) {
-    return '<div class="x-card"><div class="x-card__head"><span>' + (F.type === "ficha" ? "Ficha" : "Registro") + " N° " + (i + 1) +
-      '</span><button class="x-del" type="button" data-del="' + i + '">Quitar</button></div><div class="x-grid">' +
-      F.fields.map(function (f) { return fieldHTML(f, r[f.k], i); }).join("") + "</div></div>";
+    var op = S.open[S.tab] === i;
+    return '<div class="x-card' + (op ? "" : " x-closed") + '"><div class="x-card__head" data-tog="' + i + '" role="button" aria-expanded="' + op + '"><span class="x-hsum"><span class="x-chev">▾</span>' + (F.type === "ficha" ? "Ficha" : "Registro") + " N° " + (i + 1) +
+      '<small id="hs-' + i + '">' + escH(sumTxt(S.tab, r)) + '</small></span><button class="x-del" type="button" data-del="' + i + '">Quitar</button></div><div class="x-grid">' +
+      F.fields.map(function (f) { return fieldHTML(f, r[f.k], i, r); }).join("") + "</div></div>";
   }).join("");
   count();
 }
@@ -297,7 +320,7 @@ function count() {
 
 /* ===== Eventos ===== */
 document.querySelectorAll("[data-o]").forEach(function (el) { el.value = S.off[el.dataset.o]; });
-$("off").addEventListener("input", function (e) { var k = e.target.dataset.o; if (k) S.off[k] = e.target.value; });
+$("off").addEventListener("input", function (e) { var k = e.target.dataset.o; if (k === "rut") e.target.value = rutLive(e.target.value); if (k) S.off[k] = e.target.value; });
 $("off").addEventListener("change", function (e) {
   if (e.target.dataset.o === "rut") { e.target.value = S.off.rut = fmtRut(e.target.value); $("w-off-rut").textContent = rutWarn(S.off.rut); }
 });
@@ -307,8 +330,11 @@ $("cards").addEventListener("input", function (e) {
   var t = e.target, i = t.dataset.i, k = t.dataset.k;
   if (i == null) return;
   var F = FORMS[S.tab], row = S.data[S.tab].rows[i], f = F.fields.filter(function (x) { return x.k === k; })[0];
+  if (!f) return;
   if (f.t === "ppu") t.value = t.value.toUpperCase();
+  if (f.t === "rut" && docOf(row, k) === "RUT") { t.value = rutLive(t.value); var w0 = $("w-" + i + "-" + k); if (w0) w0.textContent = t.value.length >= 9 ? rutWarn(t.value) : ""; }
   row[k] = t.value;
+  var hs = $("hs-" + i); if (hs) hs.textContent = sumTxt(S.tab, row);
   F.fields.forEach(function (a) {
     if (a.auto && a.k !== k && !row[a.k]) {
       row[a.k] = a.auto === "time" ? nowHM() : isoDate(new Date());
@@ -321,23 +347,35 @@ $("cards").addEventListener("input", function (e) {
 $("cards").addEventListener("change", function (e) {
   var t = e.target, i = t.dataset.i, k = t.dataset.k;
   var f = i != null && FORMS[S.tab].fields.filter(function (x) { return x.k === k; })[0];
-  if (f && f.t === "rut") {
-    if (looksRut(t.value)) t.value = S.data[S.tab].rows[i][k] = fmtRut(t.value);
+  if (t.dataset.doc != null) {
+    var rr = S.data[S.tab].rows[+t.dataset.doc], dk = t.dataset.dk;
+    rr._doc = rr._doc || {}; rr._doc[dk] = t.value;
+    if (t.value === "RUT" && rr[dk]) rr[dk] = rutLive(rr[dk]);
+    render(); return;
+  }
+  if (f && f.t === "rut" && docOf(S.data[S.tab].rows[i], k) === "RUT") {
     $("w-" + i + "-" + k).textContent = rutWarn(t.value);
   }
 });
 $("cards").addEventListener("click", function (e) {
-  var b = e.target.closest("[data-del]"); if (!b) return;
+  var b = e.target.closest("[data-del]");
+  if (!b) {
+    var h = e.target.closest("[data-tog]");
+    if (h) { var ti = +h.dataset.tog; S.open[S.tab] = S.open[S.tab] === ti ? -1 : ti; render(); var cc = $("cards").children[ti]; if (cc && S.open[S.tab] === ti) cc.scrollIntoView({ behavior: "smooth", block: "start" }); }
+    return;
+  }
   var rows = S.data[S.tab].rows, i = +b.dataset.del;
   if (hasData(S.tab, rows[i]) && !confirm("¿Quitar el registro N° " + (i + 1) + "?")) return;
-  rows.splice(i, 1); if (!rows.length) rows.push(newRow(S.tab)); render();
+  rows.splice(i, 1); if (!rows.length) rows.push(newRow(S.tab));
+  var o = S.open[S.tab]; S.open[S.tab] = o === i ? -1 : o > i ? o - 1 : o; if (rows.length === 1) S.open[S.tab] = 0;
+  render();
 });
 $("add").addEventListener("click", function () {
   var rows = S.data[S.tab].rows;
-  if (rows.length < FORMS[S.tab].max) { rows.push(newRow(S.tab)); render(); var c = $("cards").lastElementChild; if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); }
+  if (rows.length < FORMS[S.tab].max) { rows.push(newRow(S.tab)); S.open[S.tab] = rows.length - 1; render(); var c = $("cards").lastElementChild; if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); }
 });
 $("clear").addEventListener("click", function () {
-  if (confirm("¿Limpiar todos los registros de " + FORMS[S.tab].title + "?")) { S.data[S.tab].rows = [newRow(S.tab)]; render(); }
+  if (confirm("¿Limpiar todos los registros de " + FORMS[S.tab].title + "?")) { S.data[S.tab].rows = [newRow(S.tab)]; S.open[S.tab] = 0; render(); }
 });
 /* ===== Motor PDF mínimo (PDF 1.4, Helvetica, WinAnsi) ===== */
 var WMAP = { 8211: 150, 8212: 151, 8216: 145, 8217: 146, 8220: 147, 8221: 148, 8226: 149, 8230: 133, 8364: 128 };
@@ -400,7 +438,7 @@ PDF.prototype.bytes = function () {
 };
 
 /* ===== Dibujo de pautas ===== */
-function pv(f, r) { var v = (r && r[f.k]) || ""; return f.t === "date" ? fmtDate(v) : v; }
+function pv(f, r) { var v = (r && r[f.k]) || ""; return f.t === "date" ? fmtDate(v) : f.t === "rut" && v && docOf(r, f.k) === "DNI" ? "DNI " + v : v; }
 function stamp() { var d = new Date(); return "Generado el " + pad(d.getDate()) + "-" + pad(d.getMonth() + 1) + "-" + d.getFullYear() + " " + nowHM(); }
 function offRut() { return S.off.rut ? fmtRut(S.off.rut) : ""; }
 function drawTable(P, key) {
@@ -618,7 +656,7 @@ render();
     if (!r._x) r._x = { tipo: "automovil", zonas: [], les: [], senas: "", ctrl: "" };
     return r._x;
   }
-  function hasExt(key, r) { var x = r._x; return !!(x && (x.zonas.length || x.les.length || x.senas || x.ctrl)); }
+  function hasExt(key, r) { var x = r._x; return !!(x && (x.zonas.length || x.les.length || x.senas)); }
   var oHas = window.hasData;
   window.hasData = function (key, r) { return oHas(key, r) || hasExt(key, r); };
 
@@ -680,10 +718,7 @@ render();
       }
       if (key === "ide") {
         var y = ext(r);
-        card.insertAdjacentHTML("beforeend", '<div class="x-ext"><label class="x-f">Tipo de control<select data-xc="' + i + '"><option value="">Ninguno</option>' +
-          Object.keys(CTRL).map(function (k) { return '<option value="' + k + '"' + (k === y.ctrl ? " selected" : "") + ">" + CTRL[k].l + "</option>"; }).join("") +
-          '</select></label><div data-badge="' + i + '">' + badge(r) + "</div></div>" +
-          '<details class="x-ext"' + (y.les.length || y.senas ? " open" : "") + "><summary>Esquema corporal (lesiones / señas)</summary>" +
+        card.insertAdjacentHTML("beforeend", '<details class="x-ext"' + (y.les.length || y.senas ? " open" : "") + "><summary>Esquema corporal (lesiones / señas)</summary>" +
           '<div class="x-svgbox" id="sv-' + i + '">' + svgSilueta(y.les, i) + '</div><p class="x-sum" id="ss-' + i + '">' + (y.les.length ? "Zonas: " + lesionesTexto(y.les) : "Sin zonas marcadas.") + "</p>" +
           '<label class="x-f">Señas particulares / tatuajes<input data-xs="' + i + '" value="' + escH(y.senas) + '" /></label>' + (SR ? '<span class="x-tool"><button type="button" class="x-mini" data-mic="' + i + '" data-mk="_senas">🎤 Dictar</button></span>' : "") + "</details>");
       }
@@ -713,12 +748,10 @@ render();
   $("cards").addEventListener("change", function (e) {
     var t = e.target;
     if (t.dataset.xt != null) { var x = ext(rowOf(t.dataset.xt)); x.tipo = t.value; x.zonas = []; render(); return; }
-    if (t.dataset.xc != null) { ext(rowOf(t.dataset.xc)).ctrl = t.value; render(); return; }
     if (t.dataset.k === "ppu") {
       var r = rowOf(t.dataset.i), moto = ext(r).tipo === "motocicleta";
       t.value = r.ppu = fmtPPU(t.value, moto); var w = $("pw-" + t.dataset.i); if (w) w.textContent = ppuWarn(r.ppu, moto);
     }
-    if (t.dataset.k === "hora" && S.tab === "ide") { var b = document.querySelector('[data-badge="' + t.dataset.i + '"]'); if (b) b.innerHTML = badge(rowOf(t.dataset.i)); }
   });
   $("cards").addEventListener("input", function (e) { var t = e.target; if (t.dataset.xs != null) { ext(rowOf(t.dataset.xs)).senas = t.value; count(); } });
 
@@ -840,17 +873,6 @@ render();
   }
 
   /* ---------- PDF: tabla + anexo + firmas ---------- */
-  var oPv = window.pv;
-  window.pv = function (f, r) {
-    var v = oPv(f, r);
-    if (f.k === "aupol" && r && r._x && CTRL[r._x.ctrl]) { var ve = vence(r); v = (v ? v + " · " : "") + CTRL[r._x.ctrl].s + (ve ? " " + hm(ve) : ""); }
-    return v;
-  };
-  var oDraw = window.draw;
-  window.draw = function (P, key) {
-    var n0 = P.pages.length; oDraw(P, key);
-    if (FORMS[key].type === "table") anexo(P, key);
-  };
   function anexo(P, key) {
     var D = S.data[key], items = [];
     D.rows.forEach(function (r, i) { if (r._x && (r._x.zonas.length || r._x.les.length || r._x.senas || r._x.ctrl)) items.push([r, i]); });
