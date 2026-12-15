@@ -86,6 +86,20 @@
       .x-msg { font: var(--type-small); color: var(--text-secondary); margin: 10px 0 0; }
       .x-msg:empty { display: none; }
       .x-name { font: var(--type-small); color: var(--text-secondary); word-break: break-all; margin: 0; }
+      /* responsive web */
+      @media (min-width: 720px) { .x-actions { grid-template-columns: repeat(4, 1fr); } .x-hero__btns { max-width: 460px; } }
+      @media (min-width: 1024px) {
+        .main { grid-template-columns: 340px minmax(0, 1fr); gap: 20px; align-items: start; }
+        .main > .x-hero, .main > .x-feats { grid-column: 1 / -1; }
+        #funcionario { position: sticky; top: 84px; }
+        #funcionario .x-grid { grid-template-columns: 1fr 1fr; }
+        .x-hero { grid-template-columns: auto 1fr; justify-items: start; text-align: left; column-gap: 40px; padding: 48px 56px; }
+        .x-hero__logo { grid-row: 1 / span 4; width: 180px; align-self: center; }
+        .x-hero h1 { max-width: 22ch; }
+        .x-feat { min-height: 96px; padding: 18px; }
+        .x-feat:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,40,15,0.1); }
+        .x-feat { transition: transform .15s, box-shadow .15s; }
+      }
     </style>
   </head>
   <body>
