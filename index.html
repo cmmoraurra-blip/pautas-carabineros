@@ -218,7 +218,7 @@ function fichaFields(nameL, encL, extra) {
     { k: "enc", l: encL, wide: 1 }
   ].concat(extra, [
     { k: "rut", l: "RUT", t: "rut" },
-    { k: "fnac", l: "F. NACIMIENTO", t: "date" },
+    { k: "fnac", l: "F. NACIMIENTO", t: "dob" },
     { k: "nac", l: "NACIONALIDAD", d: "Chilena", t: "nac" },
     { k: "civil", l: "EST. CIVIL", t: "sel", o: CIVIL },
     { k: "est", l: "ESTUDIOS", t: "sel", o: EDUC },
@@ -245,9 +245,9 @@ var FORMS = {
       { k: "hora", l: "HORA", t: "time", auto: "time", w: 4.5 },
       { k: "lugar", l: "LUGAR/DIRECCION", w: 11, wide: 1 },
       { k: "nombre", l: "NOMBRE Y APELLIDOS", w: 13, wide: 1 },
-      { k: "nac", l: "NAC.", d: "Chilena", w: 6 },
+      { k: "nac", l: "NAC.", d: "Chilena", t: "nac", w: 6 },
       { k: "rut", l: "RUT/DNI", t: "rut", w: 8 },
-      { k: "fnac", l: "FECH.NAC.", t: "date", w: 6.5 },
+      { k: "fnac", l: "FECH.NAC.", t: "dob", w: 6.5 },
       { k: "dom", l: "DOMICILIO", w: 11, wide: 1 },
       { k: "civil", l: "EST. CIVIL", t: "sel", o: CIVIL, w: 7 },
       { k: "educ", l: "NIV. EDUC.", t: "sel", o: EDUC, w: 7 },
@@ -306,7 +306,7 @@ function fieldHTML(f, v, i, r) {
   if (f.t === "sel") c = "<select" + a + '><option value=""></option>' + f.o.map(function (o) { return "<option" + (o === v ? " selected" : "") + ">" + o + "</option>"; }).join("") + "</select>";
   else {
     var ty = f.t === "time" ? "time" : f.t === "date" ? "date" : "text";
-    var ex = f.t === "num" ? ' inputmode="numeric"' : f.t === "ppu" || f.t === "rut" ? ' autocapitalize="characters" autocorrect="off"' : "";
+    var ex = f.t === "dob" ? ' inputmode="numeric" placeholder="DD/MM/AAAA" maxlength="10"' : f.t === "num" ? ' inputmode="numeric"' : f.t === "ppu" || f.t === "rut" ? ' autocapitalize="characters" autocorrect="off"' : "";
     c = '<input type="' + ty + '"' + a + ex + ' value="' + escH(v) + '"' + (f.t === "rut" ? ' placeholder="' + (dni ? "N° documento" : "12.345.678-9") + '"' : "") + " />";
     if (f.t === "nac") c = '<span class="x-combo"><input type="text"' + a + ' data-nac="1" autocomplete="off" autocorrect="off" value="' + escH(v) + '" /><span class="x-dd" hidden></span></span>';
     if (f.t === "rut") c = '<span class="x-rutw"><select data-doc="' + i + '" data-dk="' + f.k + '"><option' + (dni ? "" : " selected") + '>RUT</option><option' + (dni ? " selected" : "") + ">DNI</option></select>" + c + "</span>";
@@ -380,6 +380,7 @@ $("cards").addEventListener("input", function (e) {
   var F = FORMS[S.tab], row = S.data[S.tab].rows[i], f = F.fields.filter(function (x) { return x.k === k; })[0];
   if (!f) return;
   if (f.t === "ppu") t.value = t.value.toUpperCase();
+  if (f.t === "dob") { var dg = t.value.replace(/\D/g, "").slice(0, 8); t.value = dg.length > 4 ? dg.slice(0, 2) + "/" + dg.slice(2, 4) + "/" + dg.slice(4) : dg.length > 2 ? dg.slice(0, 2) + "/" + dg.slice(2) : dg; }
   if (f.t === "rut" && docOf(row, k) === "RUT") { t.value = rutLive(t.value); var w0 = $("w-" + i + "-" + k); if (w0) w0.textContent = t.value.length >= 9 ? rutWarn(t.value) : ""; }
   row[k] = t.value;
   var hs = $("hs-" + i); if (hs) hs.textContent = sumTxt(S.tab, row);
