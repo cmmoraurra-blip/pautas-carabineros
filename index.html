@@ -108,6 +108,10 @@
       .x-dd mark { background: none; color: var(--x-green); font-weight: var(--weight-bold); }
       .x-dd .x-none { padding: 12px; font: var(--type-small); color: var(--text-secondary); }
       input:not([type=checkbox]):not([type=radio]), textarea { text-transform: uppercase; }
+      .x-aupol { display: flex; flex-direction: column; gap: 8px; }
+      .x-stamp { display: inline-block; align-self: flex-start; margin: 2px 0 4px; padding: 2px 10px; color: #d0021b; border: 2px solid #d0021b; border-radius: 4px; font-weight: 800; letter-spacing: .12em; transform: rotate(-3deg); }
+      .x-det { min-height: var(--tap); border: 0; border-radius: var(--r-pill); background: #d0021b; color: #fff; font: var(--type-label); font-weight: 700; letter-spacing: .08em; cursor: pointer; }
+      .x-det--on { background: none; color: #d0021b; border: 1px solid #d0021b; letter-spacing: 0; }
     </style>
   </head>
   <body>
@@ -297,7 +301,7 @@ function $(id) { return document.getElementById(id); }
 var T = new Date();
 var S = { off: { grado: "", cod: "", rut: "", uni: "3RA. COMISARIA C.O.P.", pref: "PREFECTURA EL LOA N° 29" }, tab: "ide", data: {}, file: null, url: null, open: { veh: 0, ide: 0, alc: 0, ban: 0 } };
 function newRow(key) { var r = {}; FORMS[key].fields.forEach(function (f) { r[f.k] = f.auto === "time" ? nowHM() : f.auto === "date" ? isoDate(new Date()) : f.d || ""; }); return r; }
-function hasData(key, r) { return FORMS[key].fields.some(function (f) { return !f.auto && r[f.k] && r[f.k] !== (f.d || ""); }); }
+function hasData(key, r) { return !!r.det || FORMS[key].fields.some(function (f) { return !f.auto && r[f.k] && r[f.k] !== (f.d || ""); }); }
 function filled(key) { return S.data[key].rows.filter(function (r) { return hasData(key, r); }); }
 Object.keys(FORMS).forEach(function (k) { S.data[k] = { d: pad(T.getDate()), m: pad(T.getMonth() + 1), a: String(T.getFullYear()), rows: [newRow(k)] }; });
 
@@ -312,11 +316,14 @@ function fieldHTML(f, v, i, r) {
     if (f.t === "nac") c = '<span class="x-combo"><input type="text"' + a + ' data-nac="1" autocomplete="off" autocorrect="off" value="' + escH(v) + '" /><span class="x-dd" hidden></span></span>';
     if (f.t === "rut") c = '<span class="x-rutw"><select data-doc="' + i + '" data-dk="' + f.k + '"><option' + (dni ? "" : " selected") + '>RUT</option><option' + (dni ? " selected" : "") + ">DNI</option></select>" + c + "</span>";
   }
+  if (S.tab === "ide" && f.k === "aupol") return '<div class="x-f x-wide x-aupol">' + '<label class="x-f">' + escH(f.l) + (r.det ? '<span class="x-stamp">DETENIDO</span>' : "") + c + "</label>" +
+    '<button type="button" class="x-det' + (r.det ? " x-det--on" : "") + '" data-det="' + i + '">' + (r.det ? "Quitar detenido" : "DETENIDO") + "</button></div>";
   return '<label class="x-f' + (f.wide ? " x-wide" : "") + '">' + escH(f.l) + c + (f.t === "rut" ? '<small class="x-warn" id="w-' + i + '-' + f.k + '">' + (dni ? "" : rutWarn(v)) + "</small>" : "") + "</label>";
 }
 function sumTxt(key, r) {
   var p = key === "veh" ? [r.hora, r.ppu, r.marca] : key === "ide" ? [r.hora, r.nombre, r.rut] : [r.local, r.enc];
-  return p.filter(Boolean).join(" · ") || "sin datos";
+  p = p.filter(Boolean); if (r.det) p.push("DETENIDO");
+  return p.join(" · ") || "sin datos";
 }
 function render() {
   var F = FORMS[S.tab], D = S.data[S.tab];
@@ -409,6 +416,8 @@ $("cards").addEventListener("change", function (e) {
   }
 });
 $("cards").addEventListener("click", function (e) {
+  var dt = e.target.closest("[data-det]");
+  if (dt) { var di = +dt.dataset.det, dr = S.data[S.tab].rows[di]; dr.det = !dr.det; S.open[S.tab] = di; render(); return; }
   var b = e.target.closest("[data-del]");
   if (!b) {
     var h = e.target.closest("[data-tog]");
@@ -458,6 +467,7 @@ PDF.prototype.text = function (x, y, s, sz, b, al, grey) {
   if (al === "c") x -= tw(s, sz, b) / 2; else if (al === "r") x -= tw(s, sz, b);
   this.p.c.push((grey ? "0.35 g " : "") + "BT /F" + (b ? 2 : 1) + " " + sz + " Tf " + n2(x) + " " + n2(this.p.h - y) + " Td (" + enc(s) + ") Tj ET" + (grey ? " 0 g" : ""));
 };
+PDF.prototype.red = function (x, y, s, sz) { this.p.c.push("0.82 0 0.1 rg BT /F2 " + sz + " Tf " + n2(x) + " " + n2(this.p.h - y) + " Td (" + enc(s) + ") Tj ET 0 g"); };
 PDF.prototype.line = function (x1, y1, x2, y2, lw) { var h = this.p.h; this.p.c.push((lw || 0.6) + " w " + n2(x1) + " " + n2(h - y1) + " m " + n2(x2) + " " + n2(h - y2) + " l S"); };
 PDF.prototype.rect = function (x, y, w, hh, fill) {
   var r = n2(x) + " " + n2(this.p.h - y - hh) + " " + n2(w) + " " + n2(hh) + " re";
@@ -516,8 +526,12 @@ function drawTable(P, key) {
     cols.forEach(function (c, j) {
       var w = xs[j + 1] - xs[j]; P.rect(xs[j], y, w, 24);
       if (j === 0) P.text(xs[j] + w / 2, y + 15, String(i + 1), 8, 1, "c");
+      else if (!r) return;
+      else if (c.k === "aupol" && r.det) { P.red(xs[j] + 3, y + 15, "DETENIDO", 8); if (r.aupol) P.text(xs[j] + 3 + tw("DETENIDO ", 8, 1), y + 15, fit(r.aupol, 7, 0, w - 8 - tw("DETENIDO ", 8, 1)), 7); }
+      else if (!pv(c, r)) P.line(xs[j] + 4, y + 12, xs[j + 1] - 4, y + 12, 0.7);
       else P.text(xs[j] + 3, y + 15, fit(pv(c, r), 8, 0, w - 6), 8);
     });
+    if (!r) P.line(xs[1] + 4, y + 12, xs[cols.length] - 4, y + 12, 0.7);
     y += 24;
   }
   [[W * 0.27, "NOMBRE Y FIRMA SUB. DE GUARDIA", ""], [W * 0.73, "NOMBRE Y FIRMA JEFE PATRULLA", O.grado]].forEach(function (s) {
