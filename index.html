@@ -107,6 +107,7 @@
       .x-dd button:hover, .x-dd button.x-on { background: var(--x-bg); }
       .x-dd mark { background: none; color: var(--x-green); font-weight: var(--weight-bold); }
       .x-dd .x-none { padding: 12px; font: var(--type-small); color: var(--text-secondary); }
+      input:not([type=checkbox]):not([type=radio]), textarea { text-transform: uppercase; }
     </style>
   </head>
   <body>
@@ -342,7 +343,8 @@ function count() {
 
 /* ===== Eventos ===== */
 document.querySelectorAll("[data-o]").forEach(function (el) { el.value = S.off[el.dataset.o]; });
-$("off").addEventListener("input", function (e) { var k = e.target.dataset.o; if (k === "rut") e.target.value = rutLive(e.target.value); if (k) S.off[k] = e.target.value; });
+function up(t) { if (!t || typeof t.value !== "string") return; var v = t.value, u = v.toUpperCase(); if (v === u) return; var a = t.selectionStart, b = t.selectionEnd; t.value = u; try { if (a != null) t.setSelectionRange(a, b); } catch (_) {} }
+$("off").addEventListener("input", function (e) { up(e.target); var k = e.target.dataset.o; if (k === "rut") e.target.value = rutLive(e.target.value); if (k) S.off[k] = e.target.value; });
 $("off").addEventListener("change", function (e) {
   if (e.target.dataset.o === "rut") { e.target.value = S.off.rut = fmtRut(e.target.value); $("w-off-rut").textContent = rutWarn(S.off.rut); }
 });
@@ -379,7 +381,7 @@ $("cards").addEventListener("input", function (e) {
   if (i == null) return;
   var F = FORMS[S.tab], row = S.data[S.tab].rows[i], f = F.fields.filter(function (x) { return x.k === k; })[0];
   if (!f) return;
-  if (f.t === "ppu") t.value = t.value.toUpperCase();
+  up(t);
   if (f.t === "dob") { var dg = t.value.replace(/\D/g, "").slice(0, 8); t.value = dg.length > 4 ? dg.slice(0, 2) + "/" + dg.slice(2, 4) + "/" + dg.slice(4) : dg.length > 2 ? dg.slice(0, 2) + "/" + dg.slice(2) : dg; }
   if (f.t === "rut" && docOf(row, k) === "RUT") { t.value = rutLive(t.value); var w0 = $("w-" + i + "-" + k); if (w0) w0.textContent = t.value.length >= 9 ? rutWarn(t.value) : ""; }
   row[k] = t.value;
@@ -792,7 +794,7 @@ render();
       t.value = r.ppu = fmtPPU(t.value, moto); var w = $("pw-" + t.dataset.i); if (w) w.textContent = ppuWarn(r.ppu, moto);
     }
   });
-  $("cards").addEventListener("input", function (e) { var t = e.target; if (t.dataset.xs != null) { ext(rowOf(t.dataset.xs)).senas = t.value; count(); } });
+  $("cards").addEventListener("input", function (e) { var t = e.target; if (t.dataset.xs != null) { up(t); ext(rowOf(t.dataset.xs)).senas = t.value; count(); } });
 
   function dictar(btn, inp) {
     if (!SR || !inp) return;
