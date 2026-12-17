@@ -211,8 +211,8 @@
     </script>
     <script>
 /* ===== Config ===== */
-var CIVIL = ["Soltero/a", "Casado/a", "Conviviente civil", "Divorciado/a", "Viudo/a"];
-var EDUC = ["Básica", "Media", "Técnica", "Universitaria", "Sin estudios"];
+var CIVIL = ["SOLTERO/A", "CASADO/A", "CONVIVIENTE CIVIL", "DIVORCIADO/A", "VIUDO/A"];
+var EDUC = ["BÁSICA", "MEDIA", "TÉCNICA", "UNIVERSITARIA", "SIN ESTUDIOS"];
 function fichaFields(nameL, encL, extra) {
   return [
     { k: "fecha", l: "FECHA", t: "date", auto: "date" },
@@ -224,7 +224,7 @@ function fichaFields(nameL, encL, extra) {
   ].concat(extra, [
     { k: "rut", l: "RUT", t: "rut" },
     { k: "fnac", l: "F. NACIMIENTO", t: "dob" },
-    { k: "nac", l: "NACIONALIDAD", d: "Chilena", t: "nac" },
+    { k: "nac", l: "NACIONALIDAD", d: "CHILENA", t: "nac" },
     { k: "civil", l: "EST. CIVIL", t: "sel", o: CIVIL },
     { k: "est", l: "ESTUDIOS", t: "sel", o: EDUC },
     { k: "prof", l: "PROF./OFICIO" },
@@ -239,7 +239,7 @@ var FORMS = {
       { k: "hora", l: "HORA", t: "time", auto: "time", w: 4.5 },
       { k: "lugar", l: "LUGAR/DIRECCION", w: 11, wide: 1 },
       { k: "nombre", l: "NOMBRE Y APELLIDOS", w: 13, wide: 1 },
-      { k: "nac", l: "NAC.", d: "Chilena", t: "nac", w: 6 },
+      { k: "nac", l: "NAC.", d: "CHILENA", t: "nac", w: 6 },
       { k: "rut", l: "RUT/DNI", t: "rut", w: 8 },
       { k: "fnac", l: "FECH.NAC.", t: "dob", w: 6.5 },
       { k: "dom", l: "DOMICILIO", w: 11, wide: 1 },
@@ -350,7 +350,7 @@ function count() {
 
 /* ===== Eventos ===== */
 document.querySelectorAll("[data-o]").forEach(function (el) { el.value = S.off[el.dataset.o]; });
-function up(t) { if (!t || typeof t.value !== "string") return; var v = t.value, u = v.toUpperCase(); if (v === u) return; var a = t.selectionStart, b = t.selectionEnd; t.value = u; try { if (a != null) t.setSelectionRange(a, b); } catch (_) {} }
+function up(t) { if (!t || typeof t.value !== "string" || t.tagName === "SELECT") return; var v = t.value, u = v.toUpperCase(); if (v === u) return; var a = t.selectionStart, b = t.selectionEnd; t.value = u; try { if (a != null) t.setSelectionRange(a, b); } catch (_) {} }
 $("off").addEventListener("input", function (e) { up(e.target); var k = e.target.dataset.o; if (k === "rut") e.target.value = rutLive(e.target.value); if (k) S.off[k] = e.target.value; });
 $("off").addEventListener("change", function (e) {
   if (e.target.dataset.o === "rut") { e.target.value = S.off.rut = fmtRut(e.target.value); $("w-off-rut").textContent = rutWarn(S.off.rut); }
