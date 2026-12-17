@@ -6,6 +6,11 @@
     <meta name="author" content="Cristian Marcelo Mora Urra" />
     <title>Pautas de Control y Fiscalización</title>
     <link rel="stylesheet" href="hark.css" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icon-180.png" />
+    <meta name="theme-color" content="#004d1a" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Pautas" />
     <style>
       :root { --x-green: #007328; --x-green-dk: #004d1a; --x-gold: #c9a227; --x-gold-tx: #e6c55a; --x-bg: #f3f5f4; --x-red: #b3242a; --x-green-text: #007328; }
       body { background: var(--x-bg); }
@@ -112,6 +117,8 @@
       .x-stamp { display: inline-block; align-self: flex-start; margin: 2px 0 4px; padding: 2px 10px; color: #d0021b; border: 2px solid #d0021b; border-radius: 4px; font-weight: 800; letter-spacing: .12em; transform: rotate(-3deg); }
       .x-det { min-height: var(--tap); border: 0; border-radius: var(--r-pill); background: #d0021b; color: #fff; font: var(--type-label); font-weight: 700; letter-spacing: .08em; cursor: pointer; }
       .x-det--on { background: none; color: #d0021b; border: 1px solid #d0021b; letter-spacing: 0; }
+      .x-sec { margin-top: 16px; border-left: 4px solid var(--x-green); }
+      .x-sec h3 { margin: 0 0 4px; }
     </style>
   </head>
   <body>
@@ -188,7 +195,11 @@
             </div>
             <p class="x-msg" id="smsg"></p>
           </div>
-          <p class="fineprint">Los datos se guardan solo mientras la página esté abierta.</p>
+          <div class="x-panel x-sec" id="sec">
+            <h3>Guardado automático</h3>
+            <p class="x-msg" id="sec-st"></p>
+            <div class="x-actions"><button class="x-b x-b--danger" id="sec-wipe" type="button">Borrar todo</button></div>
+          </div>
         </section>
       </main>
       <footer class="x-foot x-bleed">
@@ -962,6 +973,60 @@ render();
   }
 
   render();
+})();
+    </script>
+    <script>
+/* ===== Guardado automático (cierre accidental), borrado a las 8 h, modo sin señal ===== */
+(function () {
+  var KEY = "pautas_turno_v1", TTL = 8 * 3600 * 1000, last = "", t0 = 0, ok = true;
+  try { localStorage.setItem("_t", "1"); localStorage.removeItem("_t"); } catch (e) { ok = false; }
+  function load() { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { return null; } }
+  function wipe() { try { localStorage.removeItem(KEY); } catch (e) {} t0 = 0; last = ""; }
+  function snap() { return JSON.stringify({ off: S.off, data: S.data, tab: S.tab, open: S.open }); }
+  function any() { return Object.keys(FORMS).some(function (k) { return filled(k).length; }); }
+  function ui(extra) {
+    var el = $("sec-st"); if (!el) return;
+    if (!ok) { el.textContent = "Este navegador no permite guardar: los datos se pierden al cerrar."; return; }
+    if (!t0) { el.textContent = "Se guarda solo en este teléfono si cierra la página por error. Se borra a las 8 horas."; return; }
+    var m = Math.max(0, Math.round((t0 + TTL - Date.now()) / 60000)), h = Math.floor(m / 60);
+    el.textContent = (extra ? extra + " " : "") + "Guardado en este teléfono. Se borra solo en " + (h ? h + " h " : "") + (m % 60) + " min.";
+  }
+  function save() {
+    if (!ok) return;
+    if (t0 && Date.now() - t0 > TTL) { clearAll(); return; }
+    var s = snap(); if (s === last) return; last = s;
+    if (!any()) { if (t0) { wipe(); ui(); } return; }
+    if (!t0) t0 = Date.now();
+    try { localStorage.setItem(KEY, JSON.stringify({ t: t0, s: s })); } catch (e) {}
+    ui();
+  }
+  function clearAll() {
+    wipe(); Object.keys(FORMS).forEach(function (k) { S.data[k].rows = [newRow(k)]; S.open[k] = 0; });
+    ["grado", "cod", "rut"].forEach(function (k) { S.off[k] = ""; });
+    document.querySelectorAll("[data-o]").forEach(function (el) { el.value = S.off[el.dataset.o] || ""; });
+    $("share").hidden = true; render(); last = snap(); ui();
+  }
+  $("sec-wipe").addEventListener("click", function () {
+    if (confirm("¿Borrar TODO? Se eliminan los registros en pantalla y lo guardado en el teléfono.")) clearAll();
+  });
+  var rec = load();
+  if (rec && Date.now() - rec.t > TTL) { wipe(); rec = null; }
+  if (rec) {
+    try {
+      var o = JSON.parse(rec.s); t0 = rec.t;
+      if (o.off) Object.keys(o.off).forEach(function (k) { S.off[k] = o.off[k]; });
+      if (o.data) Object.keys(o.data).forEach(function (k) { if (S.data[k]) S.data[k] = o.data[k]; });
+      if (o.tab && S.data[o.tab]) S.tab = o.tab; if (o.open) S.open = o.open;
+      document.querySelectorAll("[data-o]").forEach(function (el) { el.value = S.off[el.dataset.o] || ""; });
+      render(); last = snap(); ui("Se recuperó el turno anterior.");
+    } catch (e) { wipe(); ui(); }
+  } else ui();
+  setInterval(save, 1500);
+  document.addEventListener("visibilitychange", function () { if (document.hidden) save(); });
+  window.addEventListener("pagehide", save);
+  if ("serviceWorker" in navigator && location.protocol === "https:" && /netlify\.app$|github\.io$/.test(location.hostname)) {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  }
 })();
     </script>
   </body>
