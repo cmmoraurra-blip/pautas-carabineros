@@ -858,24 +858,25 @@ render();
     btn.textContent = "📍 Buscando…";
     navigator.geolocation.getCurrentPosition(function (pos) {
       var la = pos.coords.latitude, lo = pos.coords.longitude;
-      var coords = "Lat " + la.toFixed(5) + ", Lon " + lo.toFixed(5);
-      function poner(txt) {
+      function poner(txt, nota) {
         inp.value = txt; inp.dispatchEvent(new Event("input", { bubbles: true }));
         btn.textContent = "📍 GPS";
-        gpsNote(btn, "");
+        gpsNote(btn, nota || "");
+        if (nota && txt) { try { inp.focus(); inp.setSelectionRange(txt.length, txt.length); } catch (x) {} }
       }
-      var done = false, tm = setTimeout(function () { if (!done) { done = true; poner(coords); } }, 6000);
-      fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=es&zoom=18&lat=" + la + "&lon=" + lo)
+      function falla() { btn.textContent = "📍 GPS"; gpsNote(btn, "No se pudo obtener la dirección. Escríbala a mano."); }
+      var done = false, tm = setTimeout(function () { if (!done) { done = true; falla(); } }, 8000);
+      fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=es&zoom=18&addressdetails=1&lat=" + la + "&lon=" + lo)
         .then(function (r) { return r.json(); })
         .then(function (d) {
           if (done) return; done = true; clearTimeout(tm);
           var a = d.address || {};
-          var calle = [a.road || a.pedestrian || a.footway || "", a.house_number || ""].join(" ").trim();
-          var com = a.city || a.town || a.village || a.municipality || "";
-          var txt = [calle, a.suburb || a.neighbourhood || "", com].filter(Boolean).join(", ");
-          poner(txt ? txt + " (" + coords + ")" : coords);
+          var calle = a.road || a.pedestrian || a.footway || a.residential || "";
+          if (!calle) { falla(); return; }
+          if (a.house_number) poner(calle + " " + a.house_number);
+          else poner(calle + " ", "Sin número en el mapa: complete el número.");
         })
-        .catch(function () { if (!done) { done = true; clearTimeout(tm); poner(coords); } });
+        .catch(function () { if (!done) { done = true; clearTimeout(tm); falla(); } });
     }, function (err) { gpsFail(btn, err && err.code); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
   }
   /* ---------- PDF: primitivas extra ---------- */
