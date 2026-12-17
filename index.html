@@ -150,7 +150,7 @@
         <section class="section" id="funcionario" data-nav="Funcionario">
           <div class="head">
             <h2>Datos del funcionario</h2>
-            <p class="head__sub">Se copian al encabezado de cada pauta y a la firma del Jefe de Patrulla.</p>
+            <p class="head__sub">Se copian al encabezado de cada pauta.</p>
           </div>
           <div class="x-panel x-grid" id="off">
             <label class="x-f x-wide">Grado, nombre y apellido<input data-o="grado" autocomplete="name" /></label>
@@ -534,7 +534,7 @@ function drawTable(P, key) {
     if (!r) P.line(xs[1] + 4, y + 12, xs[cols.length] - 4, y + 12, 0.7);
     y += 24;
   }
-  [[W * 0.27, "NOMBRE Y FIRMA SUB. DE GUARDIA", ""], [W * 0.73, "NOMBRE Y FIRMA JEFE PATRULLA", O.grado]].forEach(function (s) {
+  [[W * 0.27, "NOMBRE Y FIRMA SUB. DE GUARDIA", ""], [W * 0.73, "NOMBRE Y FIRMA JEFE PATRULLA", ""]].forEach(function (s) {
     if (s[2]) P.text(s[0], 548, fit(s[2], 9, 0, 240), 9, 0, "c");
     P.line(s[0] - 120, 556, s[0] + 120, 556, 0.8); P.text(s[0], 567, s[1], 7.5, 1, "c");
   });
