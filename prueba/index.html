@@ -343,7 +343,7 @@ function render() {
   $("cards").innerHTML = D.rows.map(function (r, i) {
     var op = S.open[S.tab] === i;
     return '<div class="x-card' + (op ? "" : " x-closed") + '"><div class="x-card__head" data-tog="' + i + '" role="button" aria-expanded="' + op + '"><span class="x-hsum"><span class="x-chev">▾</span>' + (F.type === "ficha" ? "Ficha" : "Registro") + " N° " + (i + 1) +
-      '<small id="hs-' + i + '">' + escH(sumTxt(S.tab, r)) + '</small></span><button class="x-del" type="button" data-del="' + i + '">Quitar</button></div><div class="x-grid">' + (S.tab === "ide" ? '<div class="x-scan x-wide"><button type="button" class="x-scanb" data-scan="' + i + '">📷 Escanear cédula</button><small id="sn-' + i + '">Apunte la cámara a las líneas &lt;&lt;&lt; del reverso: se llena solo y avisa al leer.</small></div>' : "") +
+      '<small id="hs-' + i + '">' + escH(sumTxt(S.tab, r)) + '</small></span><button class="x-del" type="button" data-del="' + i + '">Quitar</button></div><div class="x-grid">' + (S.tab === "ide" ? '<div class="x-scan x-wide"><button type="button" class="x-scanb" data-scan="' + i + '">📷 Escanear cédula</button><small id="sn-' + i + '">Encuadre el reverso, capture y se llenan nombre, RUT y fecha de nacimiento.</small></div>' : "") +
       F.fields.map(function (f) { return fieldHTML(f, r[f.k], i, r); }).join("") + "</div></div>";
   }).join("");
   count();
@@ -1135,7 +1135,7 @@ if (typeof module !== "undefined") module.exports = { parseCedula: parseCedula, 
   function foto(i) { cur = i; inp.value = ""; inp.click(); worker().catch(function () {}); }
   /* ---- cámara en vivo ---- */
   var css = document.createElement("style");
-  css.textContent = ".lv{position:fixed;inset:0;z-index:9999;background:#000;color:#fff;font:15px/1.35 system-ui,sans-serif}.lv video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.lv .g{position:absolute;border:3px solid #fff;border-radius:12px;box-shadow:0 0 0 9999px rgba(0,0,0,.6);transition:border-color .2s}.lv .g.ok{border-color:#3ddc84;border-width:5px}.lv .g i{position:absolute;left:8px;right:8px;top:50%;height:2px;background:#3ddc84;opacity:.8;animation:lvs 1.4s ease-in-out infinite alternate}.lv .g.ok i{display:none}@keyframes lvs{from{top:12%}to{top:88%}}.lv .t{position:absolute;left:0;right:0;padding:0 18px;text-align:center;font-weight:700}.lv .r{position:absolute;left:12px;right:12px;bottom:calc(92px + env(safe-area-inset-bottom));background:rgba(0,0,0,.75);border-radius:12px;padding:10px 12px;font-size:16px}.lv .r .s{font-weight:700;margin-bottom:4px}.lv .r .y{color:#3ddc84}.lv .r .n{color:#ffb4b4}.lv .ok2{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,115,40,.92);font:800 26px system-ui;text-align:center}.lv .bt{position:absolute;left:12px;right:12px;bottom:calc(20px + env(safe-area-inset-bottom));display:flex;gap:8px}.lv .bt button{flex:1;min-height:52px;border:0;border-radius:26px;font:700 15px system-ui;background:#fff;color:#004d1a}.lv .bt .u{background:#007328;color:#fff}.lvt{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);z-index:9998;padding:12px 18px;border-radius:24px;background:#007328;color:#fff;font:700 15px system-ui;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:92vw;text-align:center}.lvt.bad{background:#b00020}";
+  css.textContent = ".lv{position:fixed;inset:0;z-index:9999;background:#000;color:#fff;font:15px/1.35 system-ui,sans-serif}.lv video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.lv .g{position:absolute;border:3px solid #fff;border-radius:12px;box-shadow:0 0 0 9999px rgba(0,0,0,.6);transition:border-color .2s}.lv .g.ok{border-color:#3ddc84;border-width:5px}.lv .zz{position:absolute;left:0;right:0;bottom:0;height:42%;border-top:2px dashed #3ddc84;background:rgba(61,220,132,.12)}.lv .g i{position:absolute;left:8px;right:8px;top:50%;height:2px;background:#3ddc84;opacity:.8;animation:lvs 1.4s ease-in-out infinite alternate}.lv .g.ok i{display:none}@keyframes lvs{from{top:12%}to{top:88%}}.lv .t{position:absolute;left:0;right:0;padding:0 18px;text-align:center;font-weight:700}.lv .r{position:absolute;left:12px;right:12px;bottom:calc(92px + env(safe-area-inset-bottom));background:rgba(0,0,0,.75);border-radius:12px;padding:10px 12px;font-size:16px}.lv .r .s{font-weight:700;margin-bottom:4px}.lv .r .y{color:#3ddc84}.lv .r .n{color:#ffb4b4}.lv .ok2{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,115,40,.92);font:800 26px system-ui;text-align:center}.lv .bt{position:absolute;left:12px;right:12px;bottom:calc(20px + env(safe-area-inset-bottom));display:flex;gap:8px}.lv .bt button{flex:1;min-height:52px;border:0;border-radius:26px;font:700 15px system-ui;background:#fff;color:#004d1a}.lv .bt .u{background:#007328;color:#fff}.lvt{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);z-index:9998;padding:12px 18px;border-radius:24px;background:#007328;color:#fff;font:700 15px system-ui;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:92vw;text-align:center}.lvt.bad{background:#b00020}";
   document.head.appendChild(css);
   function toast(t, bad) { var d = document.createElement("div"); d.className = "lvt" + (bad ? " bad" : ""); d.textContent = t; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); }
   function vote(V, k, v) { if (!v) return 0; V[k] = V[k] || {}; V[k][v] = (V[k][v] || 0) + 1; return V[k][v]; }
@@ -1147,36 +1147,51 @@ if (typeof module !== "undefined") module.exports = { parseCedula: parseCedula, 
     cur = i;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return foto(i);
     var el = document.createElement("div"); el.className = "lv";
-    el.innerHTML = '<video playsinline muted autoplay></video><div class="g"><i></i></div><div class="t">Reverso de la cédula: ponga las 3 líneas con &lt;&lt;&lt; dentro del recuadro</div><div class="r"><div class="s">Preparando lector…</div><div class="d"></div></div><div class="ok2">✓ Cédula leída</div><div class="bt"><button type="button" class="c">Cancelar</button><button type="button" class="f">Foto</button><button type="button" class="u">Usar lo leído</button></div>';
+    el.innerHTML = '<video playsinline muted autoplay></video><canvas class="fz" style="position:absolute;inset:0;width:100%;height:100%;display:none"></canvas><div class="g"><div class="zz"></div></div><div class="t">Encuadre el REVERSO de la cédula dentro del marco. Las 3 líneas &lt;&lt;&lt; deben quedar en la zona punteada.</div><div class="r"><div class="s">Cuando esté bien encuadrada, toque Capturar</div><div class="d"></div></div><div class="ok2">✓ Cédula leída</div><div class="bt"><button type="button" class="c">Cancelar</button><button type="button" class="u">📷 Capturar</button></div>';
     document.body.appendChild(el);
-    var vid = el.querySelector("video"), g = el.querySelector(".g"), tt = el.querySelector(".t"), rs = el.querySelector(".r .s"), rd = el.querySelector(".r .d"), V = {};
+    var vid = el.querySelector("video"), fz = el.querySelector(".fz"), g = el.querySelector(".g"), tt = el.querySelector(".t"), rs = el.querySelector(".r .s"), rd = el.querySelector(".r .d"), ub = el.querySelector(".u"), busy = false;
     live = { el: el, on: true, st: null };
     el.querySelector(".c").onclick = cerrar;
-    el.querySelector(".f").onclick = function () { cerrar(); foto(i); };
-    el.querySelector(".u").onclick = function () { var r = resultado(V); cerrar(); fin(i, r, false); };
-    function place() { var W = el.clientWidth, H = el.clientHeight, gw = W * 0.94, gh = gw * 0.26, top = Math.max(110, H * 0.36); g.style.width = gw + "px"; g.style.height = gh + "px"; g.style.left = (W - gw) / 2 + "px"; g.style.top = top + "px"; tt.style.top = Math.max(16, top - 64) + "px"; }
+    function place() { var W = el.clientWidth, H = el.clientHeight, gw = W * 0.92, gh = gw / 1.585, top = Math.max(120, (H - gh) / 2 - 50); g.style.width = gw + "px"; g.style.height = gh + "px"; g.style.left = (W - gw) / 2 + "px"; g.style.top = top + "px"; tt.style.top = Math.max(16, top - 78) + "px"; }
     place(); window.addEventListener("resize", place);
-    try { live.st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false }); }
-    catch (e) { cerrar(); toast("Sin acceso a la cámara en vivo. Use la foto o permita la cámara.", true); return foto(i); }
-    if (!live) return; vid.srcObject = live.st; try { await vid.play(); } catch (e) {}
-    var w; try { w = await worker(); } catch (e) { rs.textContent = "No se pudo cargar el lector. Abra la app una vez con señal."; return; }
-    await w.setParameters({ tessedit_char_whitelist: "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<", tessedit_pageseg_mode: "6" });
-    var t0 = Date.now();
-    while (live && live.on) {
-      if (!vid.videoWidth) { await new Promise(function (r) { setTimeout(r, 150); }); continue; }
-      var vw = vid.videoWidth, vh = vid.videoHeight, ew = el.clientWidth, eh = el.clientHeight, sc = Math.max(ew / vw, eh / vh), ox = (ew - vw * sc) / 2, oy = (eh - vh * sc) / 2;
-      var gr = g.getBoundingClientRect(), mg = gr.height * 0.25, sx = Math.max(0, (gr.left - ox) / sc), sy = Math.max(0, (gr.top - mg - oy) / sc), sw = Math.min(vw - sx, gr.width / sc), sh = Math.min(vh - sy, (gr.height + 2 * mg) / sc), r = {};
-      rs.textContent = "Buscando… mantenga la cédula quieta";
-      try { r = parseCedula((await w.recognize(prep(vid, sx, sy, sw, sh, 1400))).data.text); } catch (e) {}
-      if (!live) break;
-      if (r.pat && r.nom) vote(V, "nm", [r.nom, r.pat, r.mat || ""].join("|"));
-      vote(V, "rut", r.rut); vote(V, "fnac", r.fnac); vote(V, "nac", r.nac);
-      var b = resultado(V), nmN = best(V, "nm").n, ruN = best(V, "rut").n, nombre = [b.nom, b.pat, b.mat].filter(Boolean).join(" ");
-      var okN = nmN >= 2, okR = ruN >= 1;
-      rd.innerHTML = '<span class="' + (okN ? "y" : "n") + '">' + (okN ? "✓" : "✗") + " Nombre: " + (nombre ? escH(nombre) : "sin leer") + '</span><br><span class="' + (okR ? "y" : "n") + '">' + (okR ? "✓" : "✗") + " RUT: " + (b.rut || "sin leer") + "</span>" + (b.fnac ? '<br><span class="y">✓ Nac.: ' + b.fnac + "</span>" : "");
-      if (Date.now() - t0 > 12000 && !(okN && okR)) rs.textContent = "Aún no se lee: acerque, evite reflejos y deje las 3 líneas <<< dentro del recuadro";
-      if (okN && okR) { g.classList.add("ok"); el.querySelector(".ok2").style.display = "flex"; await new Promise(function (r) { setTimeout(r, 700); }); var fr = resultado(V); cerrar(); fin(i, fr, true); break; }
+    async function abrir() {
+      fz.style.display = "none"; vid.style.display = ""; g.classList.remove("ok"); rd.textContent = ""; rs.textContent = "Cuando esté bien encuadrada, toque Capturar"; ub.textContent = "📷 Capturar"; ub.disabled = false;
+      try { live.st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false }); }
+      catch (e) { cerrar(); toast("Sin acceso a la cámara. Se abrirá la cámara del teléfono.", true); foto(i); return false; }
+      if (!live) return false; vid.srcObject = live.st; try { await vid.play(); } catch (e) {} return true;
     }
+    if (!(await abrir())) return;
+    worker().catch(function () {});
+    ub.onclick = async function () {
+      if (busy || !live) return;
+      if (!live.st) { await abrir(); return; } /* Repetir */
+      if (!vid.videoWidth) return;
+      busy = true; ub.disabled = true;
+      var vw = vid.videoWidth, vh = vid.videoHeight, ew = el.clientWidth, eh = el.clientHeight, sc = Math.max(ew / vw, eh / vh), ox = (ew - vw * sc) / 2, oy = (eh - vh * sc) / 2;
+      var full = document.createElement("canvas"); full.width = vw; full.height = vh; full.getContext("2d").drawImage(vid, 0, 0);
+      fz.width = ew; fz.height = eh; fz.getContext("2d").drawImage(full, ox, oy, vw * sc, vh * sc); fz.style.display = ""; vid.style.display = "none";
+      try { live.st.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} live.st = null;
+      var gr = g.getBoundingClientRect(), gx = (gr.left - ox) / sc, gy = (gr.top - oy) / sc, gw = gr.width / sc, gh = gr.height / sc;
+      function cl(x, y, w, h) { x = Math.max(0, x); y = Math.max(0, y); return [x, y, Math.min(vw - x, w), Math.min(vh - y, h)]; }
+      var tries = [cl(gx - gw * 0.03, gy + gh * 0.52, gw * 1.06, gh * 0.55), cl(gx - gw * 0.05, gy + gh * 0.4, gw * 1.1, gh * 0.8), cl(gx - gw * 0.05, gy - gh * 0.05, gw * 1.1, gh * 1.25), [0, 0, vw, vh]];
+      rs.textContent = "Leyendo cédula…"; rd.textContent = "";
+      var res = {};
+      try {
+        var w = await worker();
+        await w.setParameters({ tessedit_char_whitelist: "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<", tessedit_pageseg_mode: "6" });
+        for (var t = 0; t < tries.length && !(res.pat && res.nom && res.rut); t++) {
+          var c = tries[t], r = parseCedula((await w.recognize(prep(full, c[0], c[1], c[2], c[3], t === 3 ? 1800 : 1500))).data.text);
+          Object.keys(r).forEach(function (k) { if (r[k] && !res[k]) res[k] = r[k]; });
+          if (!live) return;
+        }
+      } catch (e) { rs.textContent = "No se pudo cargar el lector. Abra la app una vez con señal."; busy = false; ub.disabled = false; ub.textContent = "Repetir"; return; }
+      var nombre = [res.nom, res.pat, res.mat].filter(Boolean).join(" ");
+      if (nombre && res.rut) { g.classList.add("ok"); el.querySelector(".ok2").style.display = "flex"; await new Promise(function (r) { setTimeout(r, 700); }); cerrar(); fin(i, res, true); return; }
+      busy = false; ub.disabled = false; ub.textContent = "↺ Repetir foto";
+      rs.textContent = "No se leyó todo. Acerque la cédula, evite reflejos y repita.";
+      rd.innerHTML = '<span class="' + (nombre ? "y" : "n") + '">' + (nombre ? "✓ Nombre: " + escH(nombre) : "✗ Nombre sin leer") + '</span><br><span class="' + (res.rut ? "y" : "n") + '">' + (res.rut ? "✓ RUT: " + res.rut : "✗ RUT sin leer") + "</span>" + ((nombre || res.rut) ? '<br><button type="button" class="pp" style="margin-top:8px;min-height:40px;border:0;border-radius:20px;padding:0 16px;font:700 14px system-ui;background:#fff;color:#004d1a">Usar lo leído</button>' : "");
+      var pp = rd.querySelector(".pp"); if (pp) pp.onclick = function () { cerrar(); fin(i, res, false); };
+    };
   }
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("[data-scan]"); if (!b) return;
