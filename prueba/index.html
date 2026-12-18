@@ -343,7 +343,7 @@ function render() {
   $("cards").innerHTML = D.rows.map(function (r, i) {
     var op = S.open[S.tab] === i;
     return '<div class="x-card' + (op ? "" : " x-closed") + '"><div class="x-card__head" data-tog="' + i + '" role="button" aria-expanded="' + op + '"><span class="x-hsum"><span class="x-chev">▾</span>' + (F.type === "ficha" ? "Ficha" : "Registro") + " N° " + (i + 1) +
-      '<small id="hs-' + i + '">' + escH(sumTxt(S.tab, r)) + '</small></span><button class="x-del" type="button" data-del="' + i + '">Quitar</button></div><div class="x-grid">' + (S.tab === "ide" ? '<div class="x-scan x-wide"><button type="button" class="x-scanb" data-scan="' + i + '">📷 Escanear cédula</button><small id="sn-' + i + '">Apunte la cámara al reverso: se llena solo (nombre, RUT y fecha de nacimiento).</small></div>' : "") +
+      '<small id="hs-' + i + '">' + escH(sumTxt(S.tab, r)) + '</small></span><button class="x-del" type="button" data-del="' + i + '">Quitar</button></div><div class="x-grid">' + (S.tab === "ide" ? '<div class="x-scan x-wide"><button type="button" class="x-scanb" data-scan="' + i + '">📷 Escanear cédula</button><small id="sn-' + i + '">Apunte la cámara a las líneas &lt;&lt;&lt; del reverso: se llena solo y avisa al leer.</small></div>' : "") +
       F.fields.map(function (f) { return fieldHTML(f, r[f.k], i, r); }).join("") + "</div></div>";
   }).join("");
   count();
@@ -1135,45 +1135,47 @@ if (typeof module !== "undefined") module.exports = { parseCedula: parseCedula, 
   function foto(i) { cur = i; inp.value = ""; inp.click(); worker().catch(function () {}); }
   /* ---- cámara en vivo ---- */
   var css = document.createElement("style");
-  css.textContent = ".lv{position:fixed;inset:0;z-index:9999;background:#000;color:#fff;font:15px/1.35 system-ui,sans-serif}.lv video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.lv .g{position:absolute;border:3px solid #fff;border-radius:14px;box-shadow:0 0 0 9999px rgba(0,0,0,.55)}.lv .g.ok{border-color:#3ddc84}.lv .z{position:absolute;left:0;right:0;bottom:0;height:42%;border-top:2px dashed rgba(255,255,255,.7)}.lv .t{position:absolute;left:0;right:0;top:max(16px,env(safe-area-inset-top));padding:0 18px;text-align:center;font-weight:700}.lv .r{position:absolute;left:12px;right:12px;bottom:calc(92px + env(safe-area-inset-bottom));background:rgba(0,0,0,.7);border-radius:12px;padding:10px 12px;min-height:66px}.lv .r b{color:#3ddc84}.lv .bt{position:absolute;left:12px;right:12px;bottom:calc(20px + env(safe-area-inset-bottom));display:flex;gap:8px}.lv .bt button{flex:1;min-height:52px;border:0;border-radius:26px;font:700 15px system-ui;background:#fff;color:#004d1a}.lv .bt .u{background:#007328;color:#fff}";
+  css.textContent = ".lv{position:fixed;inset:0;z-index:9999;background:#000;color:#fff;font:15px/1.35 system-ui,sans-serif}.lv video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.lv .g{position:absolute;border:3px solid #fff;border-radius:12px;box-shadow:0 0 0 9999px rgba(0,0,0,.6);transition:border-color .2s}.lv .g.ok{border-color:#3ddc84;border-width:5px}.lv .g i{position:absolute;left:8px;right:8px;top:50%;height:2px;background:#3ddc84;opacity:.8;animation:lvs 1.4s ease-in-out infinite alternate}.lv .g.ok i{display:none}@keyframes lvs{from{top:12%}to{top:88%}}.lv .t{position:absolute;left:0;right:0;padding:0 18px;text-align:center;font-weight:700}.lv .r{position:absolute;left:12px;right:12px;bottom:calc(92px + env(safe-area-inset-bottom));background:rgba(0,0,0,.75);border-radius:12px;padding:10px 12px;font-size:16px}.lv .r .s{font-weight:700;margin-bottom:4px}.lv .r .y{color:#3ddc84}.lv .r .n{color:#ffb4b4}.lv .ok2{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,115,40,.92);font:800 26px system-ui;text-align:center}.lv .bt{position:absolute;left:12px;right:12px;bottom:calc(20px + env(safe-area-inset-bottom));display:flex;gap:8px}.lv .bt button{flex:1;min-height:52px;border:0;border-radius:26px;font:700 15px system-ui;background:#fff;color:#004d1a}.lv .bt .u{background:#007328;color:#fff}.lvt{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);z-index:9998;padding:12px 18px;border-radius:24px;background:#007328;color:#fff;font:700 15px system-ui;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:92vw;text-align:center}.lvt.bad{background:#b00020}";
   document.head.appendChild(css);
+  function toast(t, bad) { var d = document.createElement("div"); d.className = "lvt" + (bad ? " bad" : ""); d.textContent = t; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); }
   function vote(V, k, v) { if (!v) return 0; V[k] = V[k] || {}; V[k][v] = (V[k][v] || 0) + 1; return V[k][v]; }
   function best(V, k) { var o = V[k] || {}, b = "", n = 0; for (var x in o) if (o[x] > n) { n = o[x]; b = x; } return { v: b, n: n }; }
   function cerrar() { if (!live) return; live.on = false; try { live.st.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} live.el.remove(); live = null; }
   function resultado(V) { var r = {}, nm = best(V, "nm").v.split("|"); r.nom = nm[0] || ""; r.pat = nm[1] || ""; r.mat = nm[2] || ""; r.rut = best(V, "rut").v; r.fnac = best(V, "fnac").v; r.nac = best(V, "nac").v; return r; }
+  function fin(i, r, auto) { var got = fill(i, r); if (auto) toast("✓ Cédula leída: " + [r.nom, r.pat, r.mat].filter(Boolean).join(" ") + " · " + r.rut); else if (!got.length) toast("No se leyó ningún dato", true); else toast("Datos parciales cargados. Revise y complete.", true); }
   async function enVivo(i) {
     cur = i;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return foto(i);
     var el = document.createElement("div"); el.className = "lv";
-    el.innerHTML = '<video playsinline muted autoplay></video><div class="g"><div class="z"></div></div><div class="t">Ponga el REVERSO de la cédula dentro del marco, con las líneas &lt;&lt;&lt; en la parte punteada</div><div class="r">Preparando lector…</div><div class="bt"><button type="button" class="c">Cancelar</button><button type="button" class="f">Foto</button><button type="button" class="u">Usar lo leído</button></div>';
+    el.innerHTML = '<video playsinline muted autoplay></video><div class="g"><i></i></div><div class="t">Reverso de la cédula: ponga las 3 líneas con &lt;&lt;&lt; dentro del recuadro</div><div class="r"><div class="s">Preparando lector…</div><div class="d"></div></div><div class="ok2">✓ Cédula leída</div><div class="bt"><button type="button" class="c">Cancelar</button><button type="button" class="f">Foto</button><button type="button" class="u">Usar lo leído</button></div>';
     document.body.appendChild(el);
-    var vid = el.querySelector("video"), g = el.querySelector(".g"), rb = el.querySelector(".r"), V = {};
+    var vid = el.querySelector("video"), g = el.querySelector(".g"), tt = el.querySelector(".t"), rs = el.querySelector(".r .s"), rd = el.querySelector(".r .d"), V = {};
     live = { el: el, on: true, st: null };
     el.querySelector(".c").onclick = cerrar;
     el.querySelector(".f").onclick = function () { cerrar(); foto(i); };
-    el.querySelector(".u").onclick = function () { var r = resultado(V); cerrar(); fill(i, r); };
-    function place() { var W = el.clientWidth, H = el.clientHeight, gw = Math.min(W * 0.92, H * 0.9 * 1.585), gh = gw / 1.585; g.style.width = gw + "px"; g.style.height = gh + "px"; g.style.left = (W - gw) / 2 + "px"; g.style.top = Math.max(70, (H - gh) / 2 - 40) + "px"; }
+    el.querySelector(".u").onclick = function () { var r = resultado(V); cerrar(); fin(i, r, false); };
+    function place() { var W = el.clientWidth, H = el.clientHeight, gw = W * 0.94, gh = gw * 0.26, top = Math.max(110, H * 0.36); g.style.width = gw + "px"; g.style.height = gh + "px"; g.style.left = (W - gw) / 2 + "px"; g.style.top = top + "px"; tt.style.top = Math.max(16, top - 64) + "px"; }
     place(); window.addEventListener("resize", place);
     try { live.st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false }); }
-    catch (e) { cerrar(); note(i, "Sin acceso a la cámara en vivo; use la foto. Permita la cámara en Ajustes si quiere el modo en vivo.", true); return foto(i); }
-    if (!live) { return; } vid.srcObject = live.st; try { await vid.play(); } catch (e) {}
-    var w; try { w = await worker(); } catch (e) { rb.textContent = "No se pudo cargar el lector. Abra la app una vez con señal."; return; }
-    var t0 = Date.now(), n = 0;
+    catch (e) { cerrar(); toast("Sin acceso a la cámara en vivo. Use la foto o permita la cámara.", true); return foto(i); }
+    if (!live) return; vid.srcObject = live.st; try { await vid.play(); } catch (e) {}
+    var w; try { w = await worker(); } catch (e) { rs.textContent = "No se pudo cargar el lector. Abra la app una vez con señal."; return; }
+    await w.setParameters({ tessedit_char_whitelist: "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<", tessedit_pageseg_mode: "6" });
+    var t0 = Date.now();
     while (live && live.on) {
       if (!vid.videoWidth) { await new Promise(function (r) { setTimeout(r, 150); }); continue; }
       var vw = vid.videoWidth, vh = vid.videoHeight, ew = el.clientWidth, eh = el.clientHeight, sc = Math.max(ew / vw, eh / vh), ox = (ew - vw * sc) / 2, oy = (eh - vh * sc) / 2;
-      var gr = g.getBoundingClientRect(), sx = (gr.left - ox) / sc, sy = (gr.top - oy) / sc, sw = gr.width / sc, sh = gr.height / sc;
-      var front = n % 3 === 2, r, raw = "";
-      try {
-        if (front) { await w.setParameters({ tessedit_char_whitelist: "", tessedit_pageseg_mode: "11" }); var tx = (await w.recognize(prep(vid, sx, sy, sw, sh, 1400))).data.text; raw = tx; r = parseCedula(tx); var f2 = parseFrente(tx); if (f2.pat && f2.nom) { r.pat = f2.pat; r.mat = f2.mat; r.nom = f2.nom; } }
-        else { await w.setParameters({ tessedit_char_whitelist: "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<", tessedit_pageseg_mode: "6" }); raw = (await w.recognize(prep(vid, sx, sy + sh * 0.55, sw, sh * 0.45, 1300))).data.text; r = parseCedula(raw); }
-      } catch (e) { r = {}; }
-      if (!live) break; n++;
+      var gr = g.getBoundingClientRect(), mg = gr.height * 0.25, sx = Math.max(0, (gr.left - ox) / sc), sy = Math.max(0, (gr.top - mg - oy) / sc), sw = Math.min(vw - sx, gr.width / sc), sh = Math.min(vh - sy, (gr.height + 2 * mg) / sc), r = {};
+      rs.textContent = "Buscando… mantenga la cédula quieta";
+      try { r = parseCedula((await w.recognize(prep(vid, sx, sy, sw, sh, 1400))).data.text); } catch (e) {}
+      if (!live) break;
       if (r.pat && r.nom) vote(V, "nm", [r.nom, r.pat, r.mat || ""].join("|"));
       vote(V, "rut", r.rut); vote(V, "fnac", r.fnac); vote(V, "nac", r.nac);
       var b = resultado(V), nmN = best(V, "nm").n, ruN = best(V, "rut").n, nombre = [b.nom, b.pat, b.mat].filter(Boolean).join(" ");
-      rb.innerHTML = "Nombre: " + (nombre ? (nmN >= 2 ? "<b>" : "") + escH(nombre) + (nmN >= 2 ? " ✓</b>" : "") : "…") + "<br>RUT: " + (b.rut ? (ruN >= 2 ? "<b>" : "") + b.rut + (ruN >= 2 ? " ✓</b>" : "") : "…") + (b.fnac ? "<br>Nac.: " + b.fnac : "") + (raw.trim() ? "<br><small style=\"opacity:.55;word-break:break-all\">" + escH(raw.trim().split(/\n+/).slice(-3).join(" | ")) + "</small>" : "") + (Date.now() - t0 > 15000 && !(nombre && b.rut) ? "<br><small>Acerque la cédula, evite reflejos y manténgala quieta.</small>" : "");
-      if (nmN >= 2 && ruN >= 2) { g.classList.add("ok"); await new Promise(function (r) { setTimeout(r, 500); }); var fin = resultado(V); cerrar(); fill(i, fin); break; }
+      var okN = nmN >= 2, okR = ruN >= 1;
+      rd.innerHTML = '<span class="' + (okN ? "y" : "n") + '">' + (okN ? "✓" : "✗") + " Nombre: " + (nombre ? escH(nombre) : "sin leer") + '</span><br><span class="' + (okR ? "y" : "n") + '">' + (okR ? "✓" : "✗") + " RUT: " + (b.rut || "sin leer") + "</span>" + (b.fnac ? '<br><span class="y">✓ Nac.: ' + b.fnac + "</span>" : "");
+      if (Date.now() - t0 > 12000 && !(okN && okR)) rs.textContent = "Aún no se lee: acerque, evite reflejos y deje las 3 líneas <<< dentro del recuadro";
+      if (okN && okR) { g.classList.add("ok"); el.querySelector(".ok2").style.display = "flex"; await new Promise(function (r) { setTimeout(r, 700); }); var fr = resultado(V); cerrar(); fin(i, fr, true); break; }
     }
   }
   document.addEventListener("click", function (e) {
