@@ -1043,7 +1043,9 @@ function parseCedula(text) {
   var cands = [];
   if (l1) { var opt = l1.slice(15).split("<")[0]; cands.push(opt); var m0 = l1.slice(15).match(/(\d{7,8})<?([0-9K])/); if (m0) cands.push(m0[1] + m0[2]); }
   /* frente: 12.345.678-9 */
-  var fr = String(text || "").toUpperCase().match(/\b(\d{1,2})[.,\s]?(\d{3})[.,\s]?(\d{3})\s?[-–]\s?([0-9K])\b/g) || [];
+  /* cualquier línea MRZ: 12345678<9 (RUN<DV) */
+  mz.forEach(function (l) { var z = mrzFix(l, true).replace(/[^0-9K<]/g, ""), m, re = /(\d{7,8})<{1,2}([0-9K])/g; while ((m = re.exec(z))) cands.push(m[1] + m[2]); });
+  var fr = String(text || "").toUpperCase().replace(/[OQD](?=[\d.,])/g, "0").match(/(\d{1,2})[.,·'\s]{0,2}(\d{3})[.,·'\s]{0,2}(\d{3})\s{0,2}[-–—~_=.,:]?\s{0,2}([0-9K])(?![0-9])/g) || [];
   fr.forEach(function (x) { cands.push(x); });
   for (var i = 0; i < cands.length; i++) {
     var c = mrzFix(cands[i].replace(/[^0-9A-Z]/g, ""), true).replace(/[^0-9K]/g, "");
@@ -1161,16 +1163,16 @@ if (typeof module !== "undefined") module.exports = { parseCedula: parseCedula, 
       if (!vid.videoWidth) { await new Promise(function (r) { setTimeout(r, 150); }); continue; }
       var vw = vid.videoWidth, vh = vid.videoHeight, ew = el.clientWidth, eh = el.clientHeight, sc = Math.max(ew / vw, eh / vh), ox = (ew - vw * sc) / 2, oy = (eh - vh * sc) / 2;
       var gr = g.getBoundingClientRect(), sx = (gr.left - ox) / sc, sy = (gr.top - oy) / sc, sw = gr.width / sc, sh = gr.height / sc;
-      var front = n % 3 === 2, r;
+      var front = n % 3 === 2, r, raw = "";
       try {
-        if (front) { await w.setParameters({ tessedit_char_whitelist: "", tessedit_pageseg_mode: "11" }); var tx = (await w.recognize(prep(vid, sx, sy, sw, sh, 1400))).data.text; r = parseCedula(tx); var f2 = parseFrente(tx); if (f2.pat && f2.nom) { r.pat = f2.pat; r.mat = f2.mat; r.nom = f2.nom; } }
-        else { await w.setParameters({ tessedit_char_whitelist: "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<", tessedit_pageseg_mode: "6" }); r = parseCedula((await w.recognize(prep(vid, sx, sy + sh * 0.55, sw, sh * 0.45, 1300))).data.text); }
+        if (front) { await w.setParameters({ tessedit_char_whitelist: "", tessedit_pageseg_mode: "11" }); var tx = (await w.recognize(prep(vid, sx, sy, sw, sh, 1400))).data.text; raw = tx; r = parseCedula(tx); var f2 = parseFrente(tx); if (f2.pat && f2.nom) { r.pat = f2.pat; r.mat = f2.mat; r.nom = f2.nom; } }
+        else { await w.setParameters({ tessedit_char_whitelist: "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<", tessedit_pageseg_mode: "6" }); raw = (await w.recognize(prep(vid, sx, sy + sh * 0.55, sw, sh * 0.45, 1300))).data.text; r = parseCedula(raw); }
       } catch (e) { r = {}; }
       if (!live) break; n++;
       if (r.pat && r.nom) vote(V, "nm", [r.nom, r.pat, r.mat || ""].join("|"));
       vote(V, "rut", r.rut); vote(V, "fnac", r.fnac); vote(V, "nac", r.nac);
       var b = resultado(V), nmN = best(V, "nm").n, ruN = best(V, "rut").n, nombre = [b.nom, b.pat, b.mat].filter(Boolean).join(" ");
-      rb.innerHTML = "Nombre: " + (nombre ? (nmN >= 2 ? "<b>" : "") + escH(nombre) + (nmN >= 2 ? " ✓</b>" : "") : "…") + "<br>RUT: " + (b.rut ? (ruN >= 2 ? "<b>" : "") + b.rut + (ruN >= 2 ? " ✓</b>" : "") : "…") + (b.fnac ? "<br>Nac.: " + b.fnac : "") + (Date.now() - t0 > 15000 && !(nombre && b.rut) ? "<br><small>Acerque la cédula, evite reflejos y manténgala quieta.</small>" : "");
+      rb.innerHTML = "Nombre: " + (nombre ? (nmN >= 2 ? "<b>" : "") + escH(nombre) + (nmN >= 2 ? " ✓</b>" : "") : "…") + "<br>RUT: " + (b.rut ? (ruN >= 2 ? "<b>" : "") + b.rut + (ruN >= 2 ? " ✓</b>" : "") : "…") + (b.fnac ? "<br>Nac.: " + b.fnac : "") + (raw.trim() ? "<br><small style=\"opacity:.55;word-break:break-all\">" + escH(raw.trim().split(/\n+/).slice(-3).join(" | ")) + "</small>" : "") + (Date.now() - t0 > 15000 && !(nombre && b.rut) ? "<br><small>Acerque la cédula, evite reflejos y manténgala quieta.</small>" : "");
       if (nmN >= 2 && ruN >= 2) { g.classList.add("ok"); await new Promise(function (r) { setTimeout(r, 500); }); var fin = resultado(V); cerrar(); fill(i, fin); break; }
     }
   }
