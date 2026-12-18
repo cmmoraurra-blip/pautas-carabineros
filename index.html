@@ -116,10 +116,6 @@
       .x-aupol { display: flex; flex-direction: column; gap: 8px; }
       .x-stamp { display: inline-block; align-self: flex-start; margin: 2px 0 4px; padding: 2px 10px; color: #d0021b; border: 2px solid #d0021b; border-radius: 4px; font-weight: 800; letter-spacing: .12em; transform: rotate(-3deg); }
       .x-det { min-height: var(--tap); border: 0; border-radius: var(--r-pill); background: #d0021b; color: #fff; font: var(--type-label); font-weight: 700; letter-spacing: .08em; cursor: pointer; }
-      .x-scan { display: grid; gap: 6px; padding: 12px; border: 1px dashed #007328; border-radius: 14px; background: #eef6f0; }
-      .x-scanb { min-height: var(--tap); border: 0; border-radius: var(--r-pill); background: #007328; color: #fff; font: var(--type-label); font-weight: 700; cursor: pointer; }
-      .x-scanb:disabled { opacity: .6; }
-      .x-scan small { color: #355; }
       .x-det--on { background: none; color: #d0021b; border: 1px solid #d0021b; letter-spacing: 0; }
       .x-sec { margin-top: 16px; border-left: 4px solid var(--x-green); }
       .x-sec h3 { margin: 0 0 4px; }
@@ -343,7 +339,7 @@ function render() {
   $("cards").innerHTML = D.rows.map(function (r, i) {
     var op = S.open[S.tab] === i;
     return '<div class="x-card' + (op ? "" : " x-closed") + '"><div class="x-card__head" data-tog="' + i + '" role="button" aria-expanded="' + op + '"><span class="x-hsum"><span class="x-chev">▾</span>' + (F.type === "ficha" ? "Ficha" : "Registro") + " N° " + (i + 1) +
-      '<small id="hs-' + i + '">' + escH(sumTxt(S.tab, r)) + '</small></span><button class="x-del" type="button" data-del="' + i + '">Quitar</button></div><div class="x-grid">' + (S.tab === "ide" ? '<div class="x-scan x-wide"><button type="button" class="x-scanb" data-scan="' + i + '">📷 Escanear cédula</button><small id="sn-' + i + '">Foto al reverso: llena nombre, RUT y fecha de nacimiento.</small></div>' : "") +
+      '<small id="hs-' + i + '">' + escH(sumTxt(S.tab, r)) + '</small></span><button class="x-del" type="button" data-del="' + i + '">Quitar</button></div><div class="x-grid">' +
       F.fields.map(function (f) { return fieldHTML(f, r[f.k], i, r); }).join("") + "</div></div>";
   }).join("");
   count();
@@ -1025,106 +1021,5 @@ render();
   }
 })();
     </script>
-  <script>
-/* ---------- Escanear cédula (OCR en el teléfono) ---------- */
-function mrzFix(s, num) { return num ? s.replace(/O|Q|D/g, "0").replace(/I|L/g, "1").replace(/Z/g, "2").replace(/S/g, "5").replace(/B/g, "8").replace(/G/g, "6") : s.replace(/0/g, "O").replace(/1/g, "I").replace(/5/g, "S").replace(/8/g, "B"); }
-function rutDV(b) { var s = 0, m = 2; for (var i = b.length - 1; i >= 0; i--) { s += +b[i] * m; m = m === 7 ? 2 : m + 1; } var r = 11 - (s % 11); return r === 11 ? "0" : r === 10 ? "K" : String(r); }
-function parseCedula(text) {
-  var out = {}, L = String(text || "").toUpperCase().split(/\n+/).map(function (l) { return l.replace(/[\s«]/g, "").replace(/[^A-Z0-9<]/g, ""); }).filter(function (l) { return l.length >= 20; });
-  var mz = L.filter(function (l) { return /</.test(l); });
-  /* línea de nombres: APELLIDO<APELLIDO<<NOMBRES */
-  var nl = mz.filter(function (l) { return /^[A-Z0-9]+(<[A-Z0-9]+)*<<[A-Z0-9]/.test(l) && !/\d{5}/.test(l); }).pop();
-  if (nl) {
-    var p = mrzFix(nl, false).replace(/<+$/, "").split("<<"), ap = (p[0] || "").split("<").filter(Boolean), no = (p.slice(1).join("<") || "").split("<").filter(Boolean);
-    out.pat = ap[0] || ""; out.mat = ap.slice(1).join(" "); while (no.length > 1 && no[no.length - 1].length === 1) no.pop(); out.nom = no.join(" ");
-  }
-  /* línea 1: I?CHL + serie + opcional (RUN) */
-  var l1 = mz.filter(function (l) { return /^[I1][A-Z0-9<]?(CHL|CH1|CHI)/.test(l); })[0];
-  var cands = [];
-  if (l1) { var opt = l1.slice(15).split("<")[0]; cands.push(opt); var m0 = l1.slice(15).match(/(\d{7,8})<?([0-9K])/); if (m0) cands.push(m0[1] + m0[2]); }
-  /* frente: 12.345.678-9 */
-  var fr = String(text || "").toUpperCase().match(/\b(\d{1,2})[.,\s]?(\d{3})[.,\s]?(\d{3})\s?[-–]\s?([0-9K])\b/g) || [];
-  fr.forEach(function (x) { cands.push(x); });
-  for (var i = 0; i < cands.length; i++) {
-    var c = mrzFix(cands[i].replace(/[^0-9A-Z]/g, ""), true).replace(/[^0-9K]/g, "");
-    for (var n = 9; n >= 8; n--) { if (c.length < n) continue; var s = c.slice(0, n), b = s.slice(0, -1); if (!/K/.test(b) && rutDV(b) === s.slice(-1)) { out.rut = b.replace(/\B(?=(\d{3})+(?!\d))/g, ".") + "-" + s.slice(-1); break; } }
-    if (out.rut) break;
-  }
-  /* línea 2: fecha nacimiento AAMMDD + nacionalidad */
-  var l2 = mz.filter(function (l) { return /^[0-9OQDILGSBZ]{6}[0-9A-Z<][MF<]/.test(l); })[0];
-  if (l2) {
-    var d = mrzFix(l2.slice(0, 6), true), yy = +d.slice(0, 2), cy = new Date().getFullYear() % 100;
-    var cd = mrzFix(l2.charAt(6), true), ck = 0; for (var q = 0; q < 6; q++) ck += (+d[q] || 0) * [7, 3, 1][q % 3];
-    if (/^\d{6}$/.test(d) && String(ck % 10) === cd && +d.slice(2, 4) >= 1 && +d.slice(2, 4) <= 12) out.fnac = d.slice(4, 6) + "/" + d.slice(2, 4) + "/" + (yy > cy ? 1900 + yy : 2000 + yy);
-    if (/CHL/.test(l2.slice(15, 18))) out.nac = "CHILENA";
-  }
-  return out;
-}
-(function () {
-  if (typeof document === "undefined") return;
-  var inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*"; inp.setAttribute("capture", "environment"); inp.hidden = true; document.body.appendChild(inp);
-  var cur = -1, wk = null;
-  function note(i, t, bad) { var n = document.getElementById("sn-" + i); if (n) { n.textContent = t; n.style.color = bad ? "#b00020" : ""; } var b = document.querySelector('[data-scan="' + i + '"]'); if (b) b.disabled = /Leyendo|Preparando/.test(t); }
-  function lib() {
-    if (window.Tesseract) return Promise.resolve();
-    return new Promise(function (ok, ko) { var s = document.createElement("script"); s.src = "tesseract.min.js"; s.onload = ok; s.onerror = function () { ko(new Error("lib")); }; document.head.appendChild(s); });
-  }
-  function worker() {
-    if (wk) return wk;
-    wk = lib().then(function () {
-      return Tesseract.createWorker("ocrb", 1, { workerPath: "worker.min.js", corePath: ".", langPath: ".", gzip: false, workerBlobURL: false });
-    }).catch(function (e) { wk = null; throw e; });
-    return wk;
-  }
-  function canvasOf(file) {
-    return new Promise(function (ok, ko) {
-      var u = URL.createObjectURL(file), im = new Image();
-      im.onload = function () {
-        var sc = Math.min(1, 1800 / Math.max(im.naturalWidth, im.naturalHeight)), w = Math.round(im.naturalWidth * sc), h = Math.round(im.naturalHeight * sc);
-        var c = document.createElement("canvas"); c.width = w; c.height = h; var x = c.getContext("2d"); x.drawImage(im, 0, 0, w, h); URL.revokeObjectURL(u);
-        var d = x.getImageData(0, 0, w, h), p = d.data, lo = 255, hi = 0, g, k;
-        for (k = 0; k < p.length; k += 4) { g = (p[k] * 0.3 + p[k + 1] * 0.59 + p[k + 2] * 0.11) | 0; p[k] = g; if (g < lo) lo = g; if (g > hi) hi = g; }
-        var rg = Math.max(1, hi - lo);
-        for (k = 0; k < p.length; k += 4) { g = ((p[k] - lo) * 255 / rg) | 0; p[k] = p[k + 1] = p[k + 2] = g; }
-        x.putImageData(d, 0, 0); ok(c);
-      };
-      im.onerror = function () { URL.revokeObjectURL(u); ko(new Error("img")); };
-      im.src = u;
-    });
-  }
-  function crop(c, y0) { var h = Math.round(c.height * (1 - y0)), o = document.createElement("canvas"); o.width = c.width * 1.5; o.height = h * 1.5; o.getContext("2d").drawImage(c, 0, c.height - h, c.width, h, 0, 0, o.width, o.height); return o; }
-  function rot(c) { var o = document.createElement("canvas"); o.width = c.height; o.height = c.width; var x = o.getContext("2d"); x.translate(o.width, 0); x.rotate(Math.PI / 2); x.drawImage(c, 0, 0); return o; }
-  async function leer(c) {
-    var w = await worker(), res = {}, txt = "";
-    function merge(r) { Object.keys(r).forEach(function (k) { if (r[k] && !res[k]) res[k] = r[k]; }); }
-    await w.setParameters({ tessedit_char_whitelist: "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<", tessedit_pageseg_mode: "6" });
-    var tries = [crop(c, 0.55), c, rot(c), rot(rot(rot(c)))];
-    for (var t = 0; t < tries.length && !(res.pat && res.rut); t++) { txt = (await w.recognize(tries[t])).data.text; merge(parseCedula(txt)); }
-    if (!res.rut) { await w.setParameters({ tessedit_char_whitelist: "", tessedit_pageseg_mode: "3" }); merge(parseCedula((await w.recognize(c)).data.text)); }
-    return res;
-  }
-  document.addEventListener("click", function (e) {
-    var b = e.target.closest && e.target.closest("[data-scan]"); if (!b) return;
-    cur = +b.dataset.scan; inp.value = ""; inp.click();
-    worker().catch(function () {});
-  });
-  inp.addEventListener("change", async function () {
-    var f = inp.files && inp.files[0], i = cur; if (!f || i < 0) return;
-    note(i, "Leyendo cédula… (la primera vez tarda más)");
-    try {
-      var r = await leer(await canvasOf(f)), row = S.data.ide.rows[i]; if (!row) return;
-      var nombre = [r.nom, r.pat, r.mat].filter(Boolean).join(" "), got = [];
-      if (nombre) { row.nombre = nombre; got.push("nombre"); }
-      if (r.rut) { row._doc = row._doc || {}; row._doc.rut = "RUT"; row.rut = r.rut; got.push("RUT"); }
-      if (r.fnac && !row.fnac) { row.fnac = r.fnac; got.push("fecha de nacimiento"); }
-      if (r.nac && !row.nac) row.nac = r.nac;
-      if (got.length && !row.hora) row.hora = nowHM();
-      S.tab = "ide"; S.open.ide = i; render();
-      if (!got.length) note(i, "No se pudo leer. Fotografíe el reverso de cerca, plano y con buena luz.", true);
-      else note(i, "Leído: " + got.join(", ") + (r.rut ? "" : ". El RUT no se leyó, escríbalo") + ". Revise los datos.", !r.rut || !nombre);
-    } catch (x) { note(i, "No se pudo cargar el lector. Abra la app una vez con señal e intente de nuevo.", true); }
-  });
-})();
-</script>
-</body>
+  </body>
 </html>
